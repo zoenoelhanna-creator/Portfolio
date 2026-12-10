@@ -85,11 +85,13 @@ export default function VortexStreet() {
           (o as unknown as { letterSpacing: string }).letterSpacing = `${parseFloat(cs.letterSpacing) / cell || 0}px`;
         }
         o.textBaseline = "alphabetic";
-        const m = o.measureText(el.textContent ?? "");
+        const raw = el.textContent ?? "";
+        const text = cs.textTransform === "uppercase" ? raw.toUpperCase() : raw;
+        const m = o.measureText(text);
         const top = (r.top - base.top) / cell;
         const h = r.height / cell;
         const baseline = top + h / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
-        o.fillText(el.textContent ?? "", (r.left - base.left) / cell, baseline);
+        o.fillText(text, (r.left - base.left) / cell, baseline);
       });
       const px = o.getImageData(0, 0, W, H).data;
       for (let c = 0; c < N; c++) fixedSolid[c] = px[c * 4 + 3] > 100 ? 1 : 0;

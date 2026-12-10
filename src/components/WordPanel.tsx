@@ -3,7 +3,7 @@ export default function WordPanel({ text, heading }: { text: string; heading?: b
   const Tag = heading ? "h1" : "p";
   return (
     <div className="flex flex-1 flex-col justify-end">
-      <Tag className="text-[clamp(60px,14vw,224px)] leading-[0.82] font-semibold tracking-[-0.06em]">
+      <Tag className="font-display text-[clamp(60px,15.5vw,198px)] leading-[0.86] font-bold tracking-[-0.01em] uppercase">
         {text.split(" ").map((w, i) => (
           <span key={i} data-obstacle className="block w-fit">
             {w}
