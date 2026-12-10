@@ -4,9 +4,6 @@ export const site = {
   name: "Zoe Placeholder",
   // Short line under your name in the hero.
   tagline: "Researcher, builder, and professional rabbit-hole explorer.",
-  // Words that rotate in the hero: "I'm a ___"
-  roles: ["researcher", "engineer", "curious human", "tinkerer"],
-  location: "Somewhere, Earth",
   email: "you@example.com",
   year: 2026, // Shown in the footer.
   // Paragraphs for the About section.
