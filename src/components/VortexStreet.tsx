@@ -14,12 +14,12 @@ const EY = [0, 0, 1, 0, -1, 1, 1, -1, -1];
 const W9 = [4 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 36, 1 / 36, 1 / 36, 1 / 36];
 const OPP = [0, 3, 4, 1, 2, 7, 8, 5, 6];
 
-const U0 = 0.1; // inflow speed (lattice units)
-const NU = 0.018; // viscosity: lower = more turbulent, less stable
+const U0 = 0.12; // inflow speed (lattice units)
+const NU = 0.028; // viscosity: lower = more turbulent, higher = smoother
 const OMEGA = 1 / (3 * NU + 0.5);
 const CURSOR_R = 5; // cursor obstacle radius in cells
 const STRIPE = 6; // spacing of smoke streaks in cells
-const RES = 2; // drawing pixels per cell (sharper streaks)
+const RES = 3; // drawing pixels per cell (sharper streaks)
 const MAX_PARTICLES = 40000;
 
 export default function VortexStreet() {
@@ -40,7 +40,7 @@ export default function VortexStreet() {
     let f = new Float32Array(0), g = new Float32Array(0);
     let ux = new Float32Array(0), uy = new Float32Array(0);
     let px = new Float32Array(0), py = new Float32Array(0);
-    let count = 0, frame = 0;
+    let count = 0;
     let solid = new Uint8Array(0), fixedSolid = new Uint8Array(0);
     let img: ImageData;
     let cursor: { x: number; y: number } | null = null;
@@ -86,7 +86,7 @@ export default function VortexStreet() {
       const rect = panel.getBoundingClientRect();
       const small = rect.width < 700;
       cell = small ? 7 : 6;
-      stepsPerFrame = small ? 1 : 2;
+      stepsPerFrame = small ? 2 : 3;
       W = Math.ceil(rect.width / cell);
       H = Math.ceil(rect.height / cell);
       N = W * H;
@@ -171,9 +171,16 @@ export default function VortexStreet() {
       let n = 0;
       for (let k = 0; k < count; k++) {
         const x = px[k], y = py[k];
-        const c = (y | 0) * W + (x | 0);
-        const nx = x + ux[c] * stepsPerFrame;
-        let ny = y + uy[c] * stepsPerFrame;
+        // Bilinear velocity sample for smooth particle paths
+        const x0 = Math.min(x | 0, W - 2), y0 = Math.min(y | 0, H - 2);
+        const fx = x - x0, fy = y - y0;
+        const a = y0 * W + x0;
+        const u =
+          (ux[a] * (1 - fx) + ux[a + 1] * fx) * (1 - fy) + (ux[a + W] * (1 - fx) + ux[a + W + 1] * fx) * fy;
+        const v =
+          (uy[a] * (1 - fx) + uy[a + 1] * fx) * (1 - fy) + (uy[a + W] * (1 - fx) + uy[a + W + 1] * fx) * fy;
+        const nx = x + u * stepsPerFrame;
+        let ny = y + v * stepsPerFrame;
         if (ny < 0) ny += H; else if (ny >= H) ny -= H;
         if (nx >= W - 1 || nx < 0) continue;
         if (solid[(ny | 0) * W + (nx | 0)]) continue;
@@ -182,12 +189,10 @@ export default function VortexStreet() {
         n++;
       }
       count = n;
-      if (frame++ % 2 === 0) {
-        for (let y = STRIPE / 2; y < H && count < MAX_PARTICLES; y += STRIPE) {
-          px[count] = 0.5;
-          py[count] = y;
-          count++;
-        }
+      for (let y = STRIPE / 2; y < H && count < MAX_PARTICLES; y += STRIPE) {
+        px[count] = 0.5;
+        py[count] = y;
+        count++;
       }
     };
 
