@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Live 2D wind tunnel behind the opening screen.
+ * Live 2D wind tunnel drawn over every sheet (white smoke with difference
+ * blending, so it reads black on white sheets and white on black ones).
  * Lattice-Boltzmann (D2Q9) flow from left to right. Any element marked
  * data-obstacle (the letters of your name) are solid bodies, and a round body
  * glides after the cursor with capped speed, stirring the flow without blowing it up.
@@ -16,27 +17,31 @@ const W9 = [4 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 36, 1 / 36, 1 / 36, 1 / 36];
 const OPP = [0, 3, 4, 1, 2, 7, 8, 5, 6];
 
 const U0 = 0.12; // inflow speed (lattice units)
-const NU = 0.034; // viscosity: lower = more turbulent, higher = smoother
+const NU = 0.05; // viscosity: lower = more turbulent, higher = smoother
 const OMEGA = 1 / (3 * NU + 0.5);
 const CURSOR_R = 5; // cursor obstacle radius in cells
 const STRIPE = 4; // spacing of smoke streaks in cells
 const RES = 3; // drawing pixels per cell (sharper streaks)
 const MAX_PARTICLES = 70000;
-const BODY_MAX_SPEED = 0.08; // cap on the cursor body's speed (lattice units); keeps the flow stable
+const BODY_MAX_SPEED = 0.06; // cap on the cursor body's speed (lattice units); keeps the flow stable
 const BODY_FOLLOW = 0.04; // how quickly the body chases the pointer
 const BODY_GROW = 0.04; // cells of radius gained or lost per step when appearing or leaving
 
 export default function VortexStreet() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { index } = useContext(DeckContext);
-  const activeRef = useRef(index === 0);
+  // Rebuilds the obstacle mask for the word on a given sheet; set inside the effect.
+  const rebuildRef = useRef<(i: number) => void>(() => {});
   useEffect(() => {
-    activeRef.current = index === 0;
+    // Swap obstacles about halfway through the slide, as the new word arrives.
+    const t = setTimeout(() => rebuildRef.current(index), 420);
+    return () => clearTimeout(t);
   }, [index]);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
-    const panel = canvas.parentElement!;
+    const root = canvas.parentElement!;
+    let currentPanel = 0;
     const ctx = canvas.getContext("2d")!;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -62,6 +67,8 @@ export default function VortexStreet() {
 
     // Rasterize the obstacle text into the grid.
     const buildMask = () => {
+      const panel = root.querySelector<HTMLElement>(`[data-panel="${currentPanel}"]`);
+      if (!panel) return;
       fixedSolid = new Uint8Array(N);
       const off = document.createElement("canvas");
       off.width = W;
@@ -89,7 +96,7 @@ export default function VortexStreet() {
     };
 
     const init = () => {
-      const rect = panel.getBoundingClientRect();
+      const rect = root.getBoundingClientRect();
       const small = rect.width < 700;
       cell = small ? 7 : 6;
       stepsPerFrame = small ? 2 : 3;
@@ -149,7 +156,9 @@ export default function VortexStreet() {
             s = dx * dx + dy * dy <= r2 ? 2 : 0;
           }
           if (solid[c] && !s) {
-            setEq(c, body.vx, body.vy); // a cell the body just left moves with it
+            // A freed cell starts moving with whatever left it.
+            if (solid[c] === 2) setEq(c, body.vx, body.vy);
+            else setEq(c, U0 * 0.5, 0);
           }
           solid[c] = s;
         }
@@ -242,14 +251,14 @@ export default function VortexStreet() {
       for (let k = 0; k < count; k++) {
         if (solid[(py[k] | 0) * W + (px[k] | 0)]) continue;
         const p = (((py[k] * RES) | 0) * IW + ((px[k] * RES) | 0)) * 4;
-        d[p + 3] = 255;
+        d[p] = d[p + 1] = d[p + 2] = d[p + 3] = 255;
       }
       ctx.putImageData(img, 0, 0);
     };
 
     const loop = () => {
       raf = requestAnimationFrame(loop);
-      if (!activeRef.current || document.hidden) return;
+      if (document.hidden) return;
       for (let s = 0; s < stepsPerFrame; s++) {
         moveBody();
         updateSolid();
@@ -260,7 +269,7 @@ export default function VortexStreet() {
     };
 
     const toGrid = (cx: number, cy: number) => {
-      const r = panel.getBoundingClientRect();
+      const r = root.getBoundingClientRect();
       return { x: (cx - r.left) / cell, y: (cy - r.top) / cell };
     };
     const onMove = (e: PointerEvent) => (target = toGrid(e.clientX, e.clientY));
@@ -270,6 +279,11 @@ export default function VortexStreet() {
     const onResize = () => {
       clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(init, 200);
+    };
+
+    rebuildRef.current = (i: number) => {
+      currentPanel = i;
+      buildMask();
     };
 
     init();
@@ -302,7 +316,7 @@ export default function VortexStreet() {
     <canvas
       ref={canvasRef}
       aria-hidden
-      className="pointer-events-none absolute inset-0 h-full w-full"
+      className="pointer-events-none absolute inset-0 z-30 h-full w-full mix-blend-difference"
       style={{ imageRendering: "pixelated" }}
     />
   );

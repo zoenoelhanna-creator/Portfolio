@@ -1,29 +1,18 @@
 import Deck from "@/components/Deck";
-import Hero from "@/components/Hero";
-import About from "@/components/About";
-import Research from "@/components/Research";
-import Projects from "@/components/Projects";
-import OffTheClock from "@/components/OffTheClock";
-import Contact from "@/components/Contact";
+import WordPanel from "@/components/WordPanel";
 import VortexStreet from "@/components/VortexStreet";
+import { site } from "@/content/site";
 
-// Panels alternate white → black → white… automatically.
-// Reorder or remove sections here; labels show in the top menu.
-const sections = [
-  { label: "Home", content: <Hero />, background: <VortexStreet /> },
-  { label: "About", content: <About /> },
-  { label: "Research", content: <Research /> },
-  { label: "Projects", content: <Projects /> },
-  { label: "Off the clock", content: <OffTheClock /> },
-  { label: "Contact", content: <Contact /> },
-];
-
+// Each scroll inverts the colors and swaps the word. Edit the list in src/content/site.ts.
+// (The About, Research, Projects, Off the clock and Contact sections are still in
+// src/components and src/content if you want them back.)
 export default function Home() {
+  const words = [site.name, ...site.words];
   return (
     <Deck
-      labels={sections.map((s) => s.label)}
-      panels={sections.map((s) => s.content)}
-      backgrounds={sections.map((s) => ("background" in s ? s.background : null))}
+      labels={words}
+      panels={words.map((w, i) => <WordPanel key={w} text={w} heading={i === 0} />)}
+      overlay={<VortexStreet />}
     />
   );
 }
