@@ -33,8 +33,8 @@ export default function VortexStreet() {
   // Rebuilds the obstacle mask for the word on a given sheet; set inside the effect.
   const rebuildRef = useRef<(i: number) => void>(() => {});
   useEffect(() => {
-    // Swap obstacles about halfway through the slide, as the new word arrives.
-    const t = setTimeout(() => rebuildRef.current(index), 420);
+    // Swap obstacles once the new sheet is more than halfway across.
+    const t = setTimeout(() => rebuildRef.current(index), 0);
     return () => clearTimeout(t);
   }, [index]);
 

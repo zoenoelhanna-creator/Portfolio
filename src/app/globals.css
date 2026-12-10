@@ -23,11 +23,6 @@ body {
   color: #fff;
 }
 
-/* Panels */
-.panel {
-  transition: transform 0.9s cubic-bezier(0.77, 0, 0.18, 1);
-  will-change: transform;
-}
 
 /* Keep emoji in black and white too */
 .bw { filter: grayscale(1) contrast(1.1); }
@@ -40,13 +35,12 @@ body {
 }
 .rise { animation: rise 0.45s ease-out both; }
 
-@keyframes nudge {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(6px); }
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(7px); }
 }
-.nudge { animation: nudge 1.6s ease-in-out infinite; }
+.bob { animation: bob 1.6s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel { transition: none; }
-  .rise, .nudge { animation: none; }
+  .rise, .bob { animation: none; }
 }

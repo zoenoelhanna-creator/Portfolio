@@ -1,17 +1,26 @@
 "use client";
 
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
-import { site } from "@/content/site";
-import FlameFront from "./FlameFront";
+import FlameFront, { type Edge } from "./FlameFront";
 
 export const DeckContext = createContext({ index: 0, moving: false });
 
-const DURATION = 900; // must match .panel transition in globals.css
-const WHEEL_THRESHOLD = 30;
+// Where each new sheet comes in from, in order. The flame sits on its leading edge.
+const FROM: { from: "bottom" | "right" | "top" | "left"; edge: Edge }[] = [
+  { from: "bottom", edge: "top" },
+  { from: "right", edge: "left" },
+  { from: "top", edge: "bottom" },
+  { from: "left", edge: "right" },
+];
+const FLAME = 160; // px: sheets park this far past the screen so the flame is hidden
+const SHEET_PER_PX = 1 / 700; // how far one pixel of scrolling pushes a sheet
+const SNAP_DELAY = 140; // ms of no input before a half-moved sheet snaps
+const SNAP_EASE = 0.2; // fraction of the remaining distance covered per frame when snapping
 
 /**
- * Full-screen sheets stacked on top of each other. Each scroll, swipe or arrow key
- * slides the next sheet in from the right behind a flame front, with inverted colors.
+ * Full-screen sheets stacked on top of each other. Scrolling (wheel, trackpad,
+ * touch drag) pushes the next sheet across the screen in proportion to how far
+ * you scroll; when you stop, it snaps to finish or fall back.
  * `overlay` is drawn above every sheet (the flow simulation).
  */
 export default function Deck({
@@ -23,102 +32,148 @@ export default function Deck({
   labels: string[];
   overlay?: React.ReactNode;
 }) {
-  const [index, setIndex] = useState(0);
-  const [moving, setMoving] = useState(false);
-  const indexRef = useRef(0);
-  const locked = useRef(false);
   const count = panels.length;
+  const [pos, setPos] = useState(0); // 0 = first sheet; 1.5 = second sheet halfway in
+  const posRef = useRef(0);
+  const target = useRef<number | null>(null); // snapping destination
+  const lastDir = useRef(1);
+  const idleTimer = useRef(0);
+  const raf = useRef(0);
 
-  const go = useCallback(
-    (target: number) => {
-      const next = Math.max(0, Math.min(count - 1, target));
-      if (next === indexRef.current || locked.current) return;
-      locked.current = true;
-      indexRef.current = next;
-      setIndex(next);
-      setMoving(true);
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      setTimeout(() => {
-        locked.current = false;
-        setMoving(false);
-      }, reduce ? 150 : DURATION);
+  const clamp = useCallback((p: number) => Math.max(0, Math.min(count - 1, p)), [count]);
+
+  // Animate toward `target` (snap or button press).
+  const animate = useCallback(() => {
+    cancelAnimationFrame(raf.current);
+    const tick = () => {
+      if (target.current === null) return;
+      const d = target.current - posRef.current;
+      const next = Math.abs(d) < 0.002 ? target.current : posRef.current + d * SNAP_EASE;
+      posRef.current = next;
+      setPos(next);
+      if (next === target.current) target.current = null;
+      else raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+  }, []);
+
+  const goTo = useCallback(
+    (p: number) => {
+      target.current = clamp(p);
+      animate();
     },
-    [count],
+    [animate, clamp],
+  );
+
+  // Snap to a whole sheet after input stops: a small push forward is enough to commit.
+  const scheduleSnap = useCallback(() => {
+    clearTimeout(idleTimer.current);
+    idleTimer.current = window.setTimeout(() => {
+      const p = posRef.current;
+      const base = Math.floor(p);
+      const frac = p - base;
+      if (frac === 0) return;
+      const commit = lastDir.current > 0 ? frac > 0.08 : frac > 0.92;
+      goTo(commit ? base + 1 : base);
+    }, SNAP_DELAY);
+  }, [goTo]);
+
+  const nudge = useCallback(
+    (deltaPx: number) => {
+      if (deltaPx === 0) return;
+      target.current = null;
+      cancelAnimationFrame(raf.current);
+      lastDir.current = Math.sign(deltaPx);
+      // Never skip past more than one sheet per gesture.
+      const from = Math.round(posRef.current);
+      const p = clamp(Math.max(from - 1, Math.min(from + 1, posRef.current + deltaPx * SHEET_PER_PX)));
+      posRef.current = p;
+      setPos(p);
+      scheduleSnap();
+    },
+    [clamp, scheduleSnap],
   );
 
   // Mouse wheel and trackpad
   useEffect(() => {
-    let acc = 0;
-    let last = 0;
-    let consumed = false;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const now = performance.now();
-      // Ignore the tail of a trackpad's inertial scroll after a slide.
-      if (consumed && now - last < 220) {
-        last = now;
-        return;
-      }
-      consumed = false;
-      last = now;
-      const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      acc += delta;
-      if (Math.abs(acc) >= WHEEL_THRESHOLD) {
-        if (!locked.current) go(indexRef.current + (acc > 0 ? 1 : -1));
-        acc = 0;
-        consumed = true;
-      }
+      const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1;
+      const delta = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * unit;
+      nudge(Math.max(-160, Math.min(160, delta)));
     };
     window.addEventListener("wheel", onWheel, { passive: false });
     return () => window.removeEventListener("wheel", onWheel);
-  }, [go]);
+  }, [nudge]);
 
-  // Touch swipes: up or left goes forward
+  // Touch: dragging up (or left) pushes the next sheet in
   useEffect(() => {
-    let x0 = 0, y0 = 0;
+    let lx = 0, ly = 0;
     const onStart = (e: TouchEvent) => {
-      x0 = e.touches[0].clientX;
-      y0 = e.touches[0].clientY;
+      lx = e.touches[0].clientX;
+      ly = e.touches[0].clientY;
     };
-    const onEnd = (e: TouchEvent) => {
-      const dx = e.changedTouches[0].clientX - x0;
-      const dy = e.changedTouches[0].clientY - y0;
-      const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
-      if (Math.abs(d) < 60) return;
-      go(indexRef.current + (d < 0 ? 1 : -1));
+    const onMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      const dx = lx - t.clientX, dy = ly - t.clientY;
+      lx = t.clientX;
+      ly = t.clientY;
+      e.preventDefault();
+      nudge((Math.abs(dy) >= Math.abs(dx) ? dy : dx) * 1.6);
     };
     window.addEventListener("touchstart", onStart, { passive: true });
-    window.addEventListener("touchend", onEnd, { passive: true });
+    window.addEventListener("touchmove", onMove, { passive: false });
     return () => {
       window.removeEventListener("touchstart", onStart);
-      window.removeEventListener("touchend", onEnd);
+      window.removeEventListener("touchmove", onMove);
     };
-  }, [go]);
+  }, [nudge]);
 
   // Keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const here = Math.round(target.current ?? posRef.current);
       if (["ArrowRight", "ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey)) {
         e.preventDefault();
-        go(indexRef.current + 1);
+        goTo(here + 1);
       } else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey)) {
         e.preventDefault();
-        go(indexRef.current - 1);
-      } else if (e.key === "Home") go(0);
-      else if (e.key === "End") go(count - 1);
+        goTo(here - 1);
+      } else if (e.key === "Home") goTo(0);
+      else if (e.key === "End") goTo(count - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, count]);
+  }, [goTo, count]);
 
-  const pad = (n: number) => String(n).padStart(2, "0");
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(raf.current);
+      clearTimeout(idleTimer.current);
+    },
+    [],
+  );
+
+  const index = Math.round(pos);
+  const moving = pos !== Math.floor(pos);
 
   return (
     <DeckContext.Provider value={{ index, moving }}>
-      <div className="fixed inset-0 overflow-hidden">
+      <div className="fixed inset-0 touch-none overflow-hidden">
         {panels.map((panel, i) => {
+          const dir = FROM[(i - 1) % FROM.length];
+          const off = i === 0 ? 0 : 1 - Math.max(0, Math.min(1, pos - (i - 1)));
+          const d = `calc(${off} * (100% + ${FLAME}px))`;
           const transform =
-            i < index ? "translateX(-12%)" : i === index ? "translateX(0)" : "translateX(calc(100% + 160px))";
+            i === 0
+              ? undefined
+              : dir.from === "right"
+                ? `translateX(${d})`
+                : dir.from === "left"
+                  ? `translateX(calc(-1 * ${d}))`
+                  : dir.from === "bottom"
+                    ? `translateY(${d})`
+                    : `translateY(calc(-1 * ${d}))`;
           return (
             <section
               key={i}
@@ -126,10 +181,10 @@ export default function Deck({
               aria-label={labels[i]}
               aria-hidden={i !== index}
               inert={i !== index}
-              className={`panel absolute inset-0 bg-bg text-fg ${i % 2 === 0 ? "tone-light" : "tone-dark"}`}
-              style={{ transform, zIndex: i + 1 }}
+              className={`absolute inset-0 bg-bg text-fg will-change-transform ${i % 2 === 0 ? "tone-light" : "tone-dark"}`}
+              style={{ transform, zIndex: i + 1, visibility: off >= 1 ? "hidden" : undefined }}
             >
-              {i > 0 && <FlameFront moving={moving} seed={i} />}
+              {i > 0 && <FlameFront moving={off > 0 && off < 1} seed={i} edge={dir.edge} />}
               <div className="mx-auto flex h-full w-full max-w-[1280px] flex-col px-[clamp(20px,5vw,72px)] pt-24 pb-20">
                 {panel}
               </div>
@@ -139,32 +194,18 @@ export default function Deck({
 
         {overlay}
 
-        {/* Header and counter use difference blending so they invert with each sheet. */}
-        <header className="pointer-events-none fixed inset-x-0 top-0 z-50 text-white mix-blend-difference">
-          <div className="flex items-center justify-between px-[clamp(20px,5vw,72px)] py-6 text-sm">
-            <button onClick={() => go(0)} className="pointer-events-auto font-semibold tracking-tight">
-              {site.name}
-            </button>
-            <a href={`mailto:${site.email}`} className="pointer-events-auto opacity-70 hover:opacity-100">
-              Contact
-            </a>
-          </div>
-        </header>
-
-        <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-50 text-white mix-blend-difference">
-          <div className="flex items-end justify-between px-[clamp(20px,5vw,72px)] py-6 font-mono text-xs">
-            <span aria-live="polite">
-              {pad(index + 1)} / {pad(count)}
-            </span>
-            <button
-              onClick={() => go(index === count - 1 ? 0 : index + 1)}
-              className="pointer-events-auto"
-              aria-label={index === count - 1 ? "Back to start" : "Next"}
-            >
-              {index === count - 1 ? "↺" : index === 0 ? <span className="nudge inline-block">Scroll →</span> : "→"}
-            </button>
-          </div>
-        </footer>
+        {/* The arrow uses difference blending so it inverts with each sheet. */}
+        <button
+          onClick={() => goTo(index + 1)}
+          aria-label="Next"
+          className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 p-3 text-white mix-blend-difference transition-opacity duration-300 ${
+            index >= count - 1 ? "pointer-events-none opacity-0" : "opacity-100"
+          }`}
+        >
+          <svg width="22" height="34" viewBox="0 0 22 34" fill="none" stroke="currentColor" strokeWidth="2" className="bob">
+            <path d="M11 1v30M2 22l9 9 9-9" />
+          </svg>
+        </button>
       </div>
     </DeckContext.Provider>
   );

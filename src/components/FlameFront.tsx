@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The ragged leading edge of a sliding panel: turbulent flame tongues
- * reaching ahead of the panel, in the panel's own color.
- * Animates only while a panel is moving.
+ * The ragged leading edge of a sliding sheet: turbulent flame tongues
+ * reaching ahead of the sheet, in the sheet's own color, on whichever side leads.
+ * Animates only while a sheet is moving.
  */
 import { useEffect, useRef } from "react";
 
@@ -22,54 +22,77 @@ const noise = (x: number) => {
 };
 const fbm = (x: number) => noise(x) * 0.55 + noise(x * 2.3 + 17) * 0.3 + noise(x * 5.1 + 41) * 0.15;
 
-function flamePath(t: number, seed: number) {
-  let d = `M ${WIDTH} 0`;
+export type Edge = "left" | "right" | "top" | "bottom";
+
+// Flame geometry is computed in a local frame (u = reach toward the edge, 0..WIDTH,
+// v = along the edge, 0..1000) and then mapped onto whichever side leads.
+const mapper = (edge: Edge) => (u: number, v: number): [number, number] => {
+  switch (edge) {
+    case "left":
+      return [u, v];
+    case "right":
+      return [WIDTH - u, v];
+    case "top":
+      return [v, u];
+    case "bottom":
+      return [v, WIDTH - u];
+  }
+};
+
+function flamePath(t: number, seed: number, edge: Edge) {
+  const m = mapper(edge);
+  const pt = (u: number, v: number) => m(u, v).map((n) => n.toFixed(1)).join(" ");
+  let d = `M ${pt(WIDTH, 0)}`;
   for (let r = 0; r <= ROWS; r++) {
-    const y = (r / ROWS) * 1000;
+    const v = (r / ROWS) * 1000;
     const k = r / ROWS;
-    // Flames rise: the noise field scrolls upward over time.
+    // Flames flicker along the edge: the noise field drifts over time.
     const n = fbm(k * 14 + t * 2.6 + seed);
     const sharp = Math.pow(n, 2.2); // narrow, pointed tongues
     const flicker = 0.85 + 0.15 * noise(t * 6 + r * 0.3 + seed);
     const reach = 10 + sharp * (WIDTH - 14) * flicker;
-    d += ` L ${(WIDTH - reach).toFixed(1)} ${y.toFixed(1)}`;
+    d += ` L ${pt(WIDTH - reach, v)}`;
   }
-  return d + ` L ${WIDTH} 1000 Z`;
+  return d + ` L ${pt(WIDTH, 1000)} Z`;
 }
 
 // Detached pockets of burning gas just ahead of the front.
-function embers(t: number, seed: number) {
-  const out: { x: number; y: number; r: number }[] = [];
+function embers(t: number, seed: number, edge: Edge) {
+  const m = mapper(edge);
+  const sideways = edge === "top" || edge === "bottom";
+  const out: string[] = [];
   for (let i = 0; i < 7; i++) {
     const life = (t * 0.9 + hash(i + seed)) % 1;
-    out.push({
-      x: WIDTH - 40 - hash(i * 3.1 + seed) * 90 - life * 20,
-      y: ((hash(i * 7.7 + seed) * 1000 - life * 160) + 1000) % 1000,
-      r: (1 - life) * (5 + hash(i * 1.3) * 7),
-    });
+    const u = WIDTH - 40 - hash(i * 3.1 + seed) * 90 - life * 20;
+    const v = (hash(i * 7.7 + seed) * 1000 - life * 160 + 1000) % 1000;
+    const r = (1 - life) * (5 + hash(i * 1.3) * 7);
+    const [x, y] = m(u, v);
+    const [rx, ry] = sideways ? [r * 1.6, r] : [r, r * 1.6];
+    out.push(`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" />`);
   }
-  return out;
+  return out.join("");
 }
 
-export default function FlameFront({ moving, seed }: { moving: boolean; seed: number }) {
+const PLACEMENT: Record<Edge, React.CSSProperties> = {
+  left: { right: "100%", top: 0, width: WIDTH, height: "100%", marginRight: -1 },
+  right: { left: "100%", top: 0, width: WIDTH, height: "100%", marginLeft: -1 },
+  top: { bottom: "100%", left: 0, height: WIDTH, width: "100%", marginBottom: -1 },
+  bottom: { top: "100%", left: 0, height: WIDTH, width: "100%", marginTop: -1 },
+};
+
+export default function FlameFront({ moving, seed, edge }: { moving: boolean; seed: number; edge: Edge }) {
   const pathRef = useRef<SVGPathElement>(null);
   const groupRef = useRef<SVGGElement>(null);
   const seedValue = seed * 37.3;
 
   useEffect(() => {
     const draw = (t: number) => {
-      pathRef.current?.setAttribute("d", flamePath(t, seedValue));
-      const g = groupRef.current;
-      if (g) {
-        g.innerHTML = embers(t, seedValue)
-          .map((e) => `<ellipse cx="${e.x.toFixed(1)}" cy="${e.y.toFixed(1)}" rx="${e.r.toFixed(1)}" ry="${(e.r * 1.6).toFixed(1)}" />`)
-          .join("");
-      }
+      pathRef.current?.setAttribute("d", flamePath(t, seedValue, edge));
+      if (groupRef.current) groupRef.current.innerHTML = embers(t, seedValue, edge);
     };
     draw(0);
     if (!moving) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0;
     const t0 = performance.now();
     const loop = (now: number) => {
@@ -78,14 +101,15 @@ export default function FlameFront({ moving, seed }: { moving: boolean; seed: nu
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [moving, seedValue]);
+  }, [moving, seedValue, edge]);
 
+  const vertical = edge === "left" || edge === "right";
   return (
     <svg
       aria-hidden
-      className="pointer-events-none absolute top-0 h-full"
-      style={{ right: "100%", width: WIDTH, marginRight: -1 }}
-      viewBox={`0 0 ${WIDTH} 1000`}
+      className="pointer-events-none absolute"
+      style={PLACEMENT[edge]}
+      viewBox={vertical ? `0 0 ${WIDTH} 1000` : `0 0 1000 ${WIDTH}`}
       preserveAspectRatio="none"
     >
       <g fill="var(--bg)">
