@@ -1,34 +1,35 @@
 import { site } from "@/content/site";
 import { stickers } from "@/content/personality";
-import Section from "./Section";
+import Heading from "./Heading";
 
 export default function About() {
+  const [lead, ...rest] = site.bio;
   return (
-    <Section id="about" eyebrow="01 · About" title="A little about me">
-      <div className="grid gap-10 md:grid-cols-[2fr_1fr]">
-        <div className="space-y-5 text-lg leading-relaxed">
-          {site.bio.map((p, i) => (
-            <p key={i}>{p}</p>
+    <div className="flex flex-1 flex-col justify-center">
+      <Heading>About</Heading>
+      <div className="mt-12 grid gap-12 md:grid-cols-[3fr_2fr]">
+        <div>
+          <p className="text-[clamp(22px,2.6vw,34px)] leading-snug tracking-tight">{lead}</p>
+          {rest.map((p, i) => (
+            <p key={i} className="mt-6 max-w-2xl text-lg opacity-80">
+              {p}
+            </p>
           ))}
         </div>
-        <aside className="space-y-6">
-          {/* Replace with <Image src="/me.jpg" ... /> once you add a photo to /public */}
-          <div className="flex aspect-square items-center justify-center rounded-3xl border border-border bg-accent-soft text-7xl">
-            🙂
+        <div className="flex flex-col gap-6">
+          {/* Swap for <img src="/me.jpg" className="aspect-[4/5] w-full object-cover grayscale" /> */}
+          <div className="flex aspect-[4/5] max-h-[40vh] w-full items-end border border-fg p-4 font-mono text-xs">
+            Your photo here
           </div>
-          <div className="flex flex-wrap gap-2">
-            {stickers.map((s, i) => (
-              <span
-                key={s}
-                className="rounded-full border border-border bg-card px-3 py-1 text-sm shadow-sm"
-                style={{ transform: `rotate(${(i % 2 ? 1 : -1) * (2 + (i % 3))}deg)` }}
-              >
+          <ul className="flex flex-wrap gap-2">
+            {stickers.map((s) => (
+              <li key={s} className="bw rounded-full border border-fg px-3 py-1 text-sm">
                 {s}
-              </span>
+              </li>
             ))}
-          </div>
-        </aside>
+          </ul>
+        </div>
       </div>
-    </Section>
+    </div>
   );
 }

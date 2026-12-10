@@ -2,56 +2,50 @@
 
 import { useState } from "react";
 import { currently, funFacts } from "@/content/personality";
-import Section from "./Section";
+import Heading from "./Heading";
 
-function FlipCard({ front, back, emoji }: { front: string; back: string; emoji: string }) {
-  const [flipped, setFlipped] = useState(false);
+function Fact({ front, back, emoji }: { front: string; back: string; emoji: string }) {
+  const [open, setOpen] = useState(false);
   return (
     <button
-      className="flip h-40 w-full text-left"
-      data-flipped={flipped}
-      onClick={() => setFlipped((f) => !f)}
-      aria-label={`${front}: ${flipped ? back : "tap to reveal"}`}
+      onClick={() => setOpen((o) => !o)}
+      aria-pressed={open}
+      className={`flex min-h-36 flex-col justify-between border border-fg p-4 text-left transition-colors ${
+        open ? "bg-fg text-bg" : "hover:bg-fg hover:text-bg"
+      }`}
     >
-      <div className="flip-inner relative h-full w-full">
-        <div className="flip-face absolute inset-0 flex flex-col justify-between rounded-2xl border border-border bg-card p-5">
-          <span className="text-3xl">{emoji}</span>
-          <div>
-            <p className="font-display text-lg font-semibold">{front}</p>
-            <p className="font-mono text-xs text-muted">tap to reveal</p>
-          </div>
-        </div>
-        <div className="flip-face flip-back absolute inset-0 flex items-center rounded-2xl bg-accent p-5 text-white">
-          <p className="font-display text-lg font-medium">{back}</p>
-        </div>
-      </div>
+      <span className="bw text-2xl">{emoji}</span>
+      {open ? (
+        <span className="rise text-lg leading-tight font-medium">{back}</span>
+      ) : (
+        <span>
+          <span className="block text-lg leading-tight font-semibold">{front}</span>
+          <span className="font-mono text-[11px] opacity-60">click to reveal</span>
+        </span>
+      )}
     </button>
   );
 }
 
 export default function OffTheClock() {
   return (
-    <Section id="off-the-clock" eyebrow="04 · Off the clock" title="The non-résumé stuff">
-      <div className="grid gap-10 lg:grid-cols-[1fr_2fr]">
-        <div className="rounded-2xl border border-border bg-card p-6">
-          <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-green-500" /> Currently
-          </p>
-          <dl className="mt-5 space-y-4">
-            {currently.map((c) => (
-              <div key={c.label}>
-                <dt className="text-sm text-muted">{c.label}</dt>
-                <dd className="font-medium">{c.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+    <div className="flex flex-1 flex-col justify-center">
+      <Heading>Off the clock</Heading>
+      <div className="mt-12 grid gap-10 lg:grid-cols-[2fr_3fr]">
+        <dl className="border-t border-fg">
+          {currently.map((c) => (
+            <div key={c.label} className="grid grid-cols-[8rem_1fr] gap-4 border-b border-fg py-3">
+              <dt className="font-mono text-xs uppercase">{c.label}</dt>
+              <dd className="font-medium">{c.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {funFacts.map((f) => (
-            <FlipCard key={f.front} {...f} />
+            <Fact key={f.front} {...f} />
           ))}
         </div>
       </div>
-    </Section>
+    </div>
   );
 }

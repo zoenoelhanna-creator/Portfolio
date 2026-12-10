@@ -9,7 +9,7 @@ export default function RotatingWord({ words }: { words: string[] }) {
     return () => clearInterval(id);
   }, [words.length]);
   return (
-    <span key={i} className="rise inline-block text-accent">
+    <span key={i} className="rise inline-block italic">
       {words[i]}
     </span>
   );

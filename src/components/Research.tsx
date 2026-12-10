@@ -1,15 +1,15 @@
 import { publications, researchIntro, researchTopics } from "@/content/research";
-import Section from "./Section";
+import Heading from "./Heading";
 
 function Authors({ text }: { text: string }) {
-  // Bolds anything wrapped in **double asterisks**.
+  // Underlines anything wrapped in **double asterisks** (your name).
   return (
     <>
       {text.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
         part.startsWith("**") ? (
-          <strong key={i} className="font-semibold text-foreground">
+          <span key={i} className="underline underline-offset-2">
             {part.slice(2, -2)}
-          </strong>
+          </span>
         ) : (
           <span key={i}>{part}</span>
         ),
@@ -20,46 +20,49 @@ function Authors({ text }: { text: string }) {
 
 export default function Research() {
   return (
-    <Section id="research" eyebrow="02 · Research" title="What I study">
-      <p className="max-w-2xl text-lg leading-relaxed">{researchIntro}</p>
-      <ul className="mt-6 flex flex-wrap gap-2">
-        {researchTopics.map((t) => (
-          <li key={t} className="rounded-full bg-accent-soft px-3 py-1 text-sm">
-            {t}
-          </li>
-        ))}
-      </ul>
+    <div className="flex flex-1 flex-col justify-center">
+      <div className="grid gap-8 md:grid-cols-2 md:items-end">
+        <Heading>Research</Heading>
+        <div>
+          <p className="text-lg">{researchIntro}</p>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {researchTopics.map((t) => (
+              <li key={t} className="bg-fg px-2 py-0.5 text-sm text-bg">
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
 
-      <ol className="mt-12 space-y-4">
+      <ol className="mt-12 border-t border-fg">
         {publications.map((p) => (
           <li
             key={p.title}
-            className="grid gap-2 rounded-2xl border border-border bg-card p-6 sm:grid-cols-[5rem_1fr]"
+            className="grid gap-2 border-b border-fg px-2 py-5 transition-colors hover:bg-fg hover:text-bg md:grid-cols-[7rem_1fr_auto] md:gap-8"
           >
-            <div className="font-mono text-sm text-muted">
-              {p.year}
-              <div className="mt-1 text-xs uppercase tracking-wider text-accent">{p.type}</div>
+            <div className="font-mono text-xs uppercase">
+              {p.year} · {p.type}
             </div>
             <div>
-              <h3 className="font-display text-xl font-semibold">{p.title}</h3>
-              <p className="mt-1 text-sm text-muted">
-                <Authors text={p.authors} />
+              <h3 className="text-xl font-semibold tracking-tight">{p.title}</h3>
+              <p className="mt-1 text-sm opacity-75">
+                <Authors text={p.authors} /> — <em>{p.venue}</em>
               </p>
-              <p className="mt-1 text-sm italic text-muted">{p.venue}</p>
-              {p.summary && <p className="mt-3">{p.summary}</p>}
-              {p.links && (
-                <div className="mt-3 flex gap-3 text-sm">
-                  {p.links.map((l) => (
-                    <a key={l.label} href={l.href} className="font-medium text-accent hover:underline">
-                      {l.label} ↗
-                    </a>
-                  ))}
-                </div>
-              )}
+              {p.summary && <p className="mt-2 max-w-2xl">{p.summary}</p>}
             </div>
+            {p.links && (
+              <div className="flex gap-4 font-mono text-xs md:flex-col md:gap-1 md:text-right">
+                {p.links.map((l) => (
+                  <a key={l.label} href={l.href} className="underline-offset-4 hover:underline">
+                    {l.label} ↗
+                  </a>
+                ))}
+              </div>
+            )}
           </li>
         ))}
       </ol>
-    </Section>
+    </div>
   );
 }

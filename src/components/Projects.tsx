@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { projects } from "@/content/projects";
-import Section from "./Section";
+import Heading from "./Heading";
 
 export default function Projects() {
   const tags = ["All", ...Array.from(new Set(projects.flatMap((p) => p.tags)))];
@@ -10,66 +10,52 @@ export default function Projects() {
   const shown = active === "All" ? projects : projects.filter((p) => p.tags.includes(active));
 
   return (
-    <Section id="projects" eyebrow="03 · Projects" title="Things I've built">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter projects">
-        {tags.map((t) => (
-          <button
-            key={t}
-            onClick={() => setActive(t)}
-            aria-pressed={active === t}
-            className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-              active === t
-                ? "border-foreground bg-foreground text-background"
-                : "border-border hover:bg-accent-soft"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
+    <div className="flex flex-1 flex-col justify-center">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <Heading>Projects</Heading>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter projects">
+          {tags.map((t) => (
+            <button
+              key={t}
+              onClick={() => setActive(t)}
+              aria-pressed={active === t}
+              className={`border border-fg px-3 py-1 font-mono text-xs transition-colors ${
+                active === t ? "bg-fg text-bg" : "hover:bg-fg hover:text-bg"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-8 grid gap-5 sm:grid-cols-2">
-        {shown.map((p) => (
-          <article
+      <ul className="mt-12 border-t border-fg">
+        {shown.map((p, i) => (
+          <li
             key={p.title}
-            className="rise group flex flex-col rounded-2xl border border-border bg-card p-6 transition-transform hover:-translate-y-1"
+            className="rise group grid gap-2 border-b border-fg px-2 py-6 transition-colors hover:bg-fg hover:text-bg md:grid-cols-[4rem_2fr_3fr_auto] md:items-baseline md:gap-8"
           >
-            {p.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.image} alt="" className="mb-5 aspect-video w-full rounded-xl object-cover" />
-            ) : (
-              <div className="mb-5 flex aspect-video items-center justify-center rounded-xl bg-accent-soft text-5xl transition-transform group-hover:scale-[1.02]">
-                {p.emoji ?? "✨"}
-              </div>
-            )}
-            <div className="flex items-center gap-2">
-              <h3 className="font-display text-xl font-semibold">{p.title}</h3>
-              {p.featured && (
-                <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">
-                  Featured
-                </span>
-              )}
-            </div>
-            <p className="mt-2 flex-1 text-muted">{p.description}</p>
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {p.tags.map((t) => (
-                <span key={t} className="font-mono text-xs text-muted">
-                  #{t.toLowerCase()}
-                </span>
-              ))}
+            <span className="font-mono text-xs">{String(i + 1).padStart(2, "0")}</span>
+            <h3 className="text-[clamp(26px,3vw,40px)] leading-none font-semibold tracking-tight">
+              {p.title}
+              {p.featured && <sup className="ml-2 align-super font-mono text-[10px] font-normal">★ featured</sup>}
+            </h3>
+            <div>
+              <p>{p.description}</p>
+              <p className="mt-2 font-mono text-xs opacity-70">{p.tags.join(" / ")}</p>
             </div>
             {p.links && (
-              <div className="mt-4 flex gap-4 text-sm">
+              <div className="flex gap-4 font-mono text-xs md:flex-col md:gap-1 md:text-right">
                 {p.links.map((l) => (
-                  <a key={l.label} href={l.href} className="font-medium text-accent hover:underline">
+                  <a key={l.label} href={l.href} className="underline-offset-4 hover:underline">
                     {l.label} ↗
                   </a>
                 ))}
               </div>
             )}
-          </article>
+          </li>
         ))}
-      </div>
-    </Section>
+      </ul>
+    </div>
   );
 }

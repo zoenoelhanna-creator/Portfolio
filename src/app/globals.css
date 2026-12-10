@@ -1,78 +1,51 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
-/* 🎨 Change these colors to restyle the whole site. */
-:root {
-  --background: #fbf8f3;
-  --foreground: #1d1b18;
-  --muted: #6b655c;
-  --card: #ffffff;
-  --border: #e8e1d6;
-  --accent: #e2553f;
-  --accent-soft: #fde4dd;
-}
-
-.dark {
-  --background: #14130f;
-  --foreground: #f1ede6;
-  --muted: #a39c90;
-  --card: #1e1c18;
-  --border: #33302a;
-  --accent: #ff7a5c;
-  --accent-soft: #3a211b;
-}
+/* Two tones only. Each panel picks one; the next panel uses the other. */
+.tone-light { --bg: #ffffff; --fg: #000000; }
+.tone-dark  { --bg: #000000; --fg: #ffffff; }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-card: var(--card);
-  --color-border: var(--border);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --font-sans: var(--font-geist-sans);
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --font-sans: var(--font-inter-tight);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-fraunces);
 }
 
-html {
-  scroll-behavior: smooth;
+html, body {
+  height: 100%;
+  overflow: hidden; /* The page never scrolls; panels slide instead. */
+  overscroll-behavior: none;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  transition: background-color 0.2s, color 0.2s;
+  background: #000;
+  color: #fff;
 }
 
-/* Flip cards */
-.flip {
-  perspective: 1000px;
+/* Panels */
+.panel {
+  transition: transform 0.9s cubic-bezier(0.77, 0, 0.18, 1);
+  will-change: transform;
 }
-.flip-inner {
-  transition: transform 0.5s;
-  transform-style: preserve-3d;
-}
-.flip[data-flipped="true"] .flip-inner {
-  transform: rotateY(180deg);
-}
-.flip-face {
-  backface-visibility: hidden;
-}
-.flip-back {
-  transform: rotateY(180deg);
-}
+
+/* Keep emoji in black and white too */
+.bw { filter: grayscale(1) contrast(1.1); }
+
+::selection { background: var(--fg); color: var(--bg); }
 
 @keyframes rise {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(0.4em); }
   to { opacity: 1; transform: translateY(0); }
 }
-.rise {
-  animation: rise 0.4s ease-out both;
+.rise { animation: rise 0.45s ease-out both; }
+
+@keyframes nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(6px); }
 }
+.nudge { animation: nudge 1.6s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .flip-inner, .rise { transition: none; animation: none; }
+  .panel { transition: none; }
+  .rise, .nudge { animation: none; }
 }
