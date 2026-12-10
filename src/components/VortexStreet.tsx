@@ -19,17 +19,22 @@ const OPP = [0, 3, 4, 1, 2, 7, 8, 5, 6];
 const U0 = 0.12; // inflow speed (lattice units)
 const NU = 0.05; // viscosity: lower = more turbulent, higher = smoother
 const OMEGA = 1 / (3 * NU + 0.5);
-const CURSOR_R = 5; // cursor obstacle radius in cells
+const CURSOR_R = 8; // cursor obstacle radius in cells
 const STRIPE = 4; // spacing of smoke streaks in cells
 const RES = 3; // drawing pixels per cell (sharper streaks)
 const MAX_PARTICLES = 70000;
-const BODY_MAX_SPEED = 0.06; // cap on the cursor body's speed (lattice units); keeps the flow stable
-const BODY_FOLLOW = 0.04; // how quickly the body chases the pointer
-const BODY_GROW = 0.04; // cells of radius gained or lost per step when appearing or leaving
+const GRAVITY = 0.05; // cells per frame² of fall at full drain
+const BODY_MAX_SPEED = 0.11; // cap on the cursor body's speed (lattice units); keeps the flow stable
+const BODY_FOLLOW = 0.09; // how quickly the body chases the pointer
+const BODY_GROW = 0.06; // cells of radius gained or lost per step when appearing or leaving
 
 export default function VortexStreet() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { index } = useContext(DeckContext);
+  const { index, drain } = useContext(DeckContext);
+  const drainRef = useRef(0);
+  useEffect(() => {
+    drainRef.current = drain;
+  }, [drain]);
   // Rebuilds the obstacle mask for the word on a given sheet; set inside the effect.
   const rebuildRef = useRef<(i: number) => void>(() => {});
   useEffect(() => {
@@ -48,7 +53,7 @@ export default function VortexStreet() {
     let W = 0, H = 0, N = 0, cell = 6, stepsPerFrame = 2;
     let f = new Float32Array(0), g = new Float32Array(0);
     let ux = new Float32Array(0), uy = new Float32Array(0);
-    let px = new Float32Array(0), py = new Float32Array(0);
+    let px = new Float32Array(0), py = new Float32Array(0), fall = new Float32Array(0);
     let count = 0;
     let solid = new Uint8Array(0), fixedSolid = new Uint8Array(0);
     let img: ImageData;
@@ -111,6 +116,7 @@ export default function VortexStreet() {
       uy = new Float32Array(N);
       px = new Float32Array(MAX_PARTICLES);
       py = new Float32Array(MAX_PARTICLES);
+      fall = new Float32Array(MAX_PARTICLES);
       count = 0;
       solid = new Uint8Array(N);
       canvas.width = W * RES;
@@ -216,8 +222,10 @@ export default function VortexStreet() {
       }
     };
 
-    // Move tracer particles with the local flow; drop ones that leave or hit a body.
+    // Move tracer particles with the local flow. When the page scrolls down,
+    // gravity (drainRef, 0..1) pulls them down and out through the bottom.
     const advect = () => {
+      const g = drainRef.current;
       let n = 0;
       for (let k = 0; k < count; k++) {
         const x = px[k], y = py[k];
@@ -229,20 +237,31 @@ export default function VortexStreet() {
           (ux[a] * (1 - fx) + ux[a + 1] * fx) * (1 - fy) + (ux[a + W] * (1 - fx) + ux[a + W + 1] * fx) * fy;
         const v =
           (uy[a] * (1 - fx) + uy[a + 1] * fx) * (1 - fy) + (uy[a + W] * (1 - fx) + uy[a + W + 1] * fx) * fy;
-        const nx = x + u * stepsPerFrame;
-        let ny = y + v * stepsPerFrame;
-        if (ny < 0) ny += H; else if (ny >= H) ny -= H;
+        // Falling speed builds up under gravity and fades once it is switched off.
+        let fv = fall[k];
+        fv = g > 0 ? fv + g * GRAVITY * (0.6 + 0.8 * ((k * 0.618) % 1)) : fv * 0.85;
+        const nx = x + u * stepsPerFrame * (1 - 0.7 * g);
+        let ny = y + v * stepsPerFrame + fv;
+        if (ny >= H) {
+          if (fv > 0.01) continue; // drained out of the bottom
+          ny -= H;
+        } else if (ny < 0) ny += H;
         if (nx >= W - 1 || nx < 0) continue;
         // Particles slip through bodies (hidden while inside) so wakes keep their smoke.
         px[n] = nx;
         py[n] = ny;
+        fall[n] = fv;
         n++;
       }
       count = n;
-      for (let y = STRIPE / 2; y < H && count < MAX_PARTICLES; y += STRIPE) {
-        px[count] = 0.5;
-        py[count] = y;
-        count++;
+      // New smoke stops while gravity is on and returns when you scroll back up.
+      if (g < 0.05) {
+        for (let y = STRIPE / 2; y < H && count < MAX_PARTICLES; y += STRIPE) {
+          px[count] = 0.5;
+          py[count] = y;
+          fall[count] = 0;
+          count++;
+        }
       }
     };
 
@@ -250,8 +269,10 @@ export default function VortexStreet() {
       const d = img.data;
       d.fill(0);
       const IW = W * RES;
+      // Once the page scrolls the words move away, so stop masking smoke where they were.
+      const hideInSolid = drainRef.current < 0.01;
       for (let k = 0; k < count; k++) {
-        if (solid[(py[k] | 0) * W + (px[k] | 0)]) continue;
+        if (hideInSolid && solid[(py[k] | 0) * W + (px[k] | 0)]) continue;
         const p = (((py[k] * RES) | 0) * IW + ((px[k] * RES) | 0)) * 4;
         d[p] = d[p + 1] = d[p + 2] = d[p + 3] = 255;
       }

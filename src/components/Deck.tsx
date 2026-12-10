@@ -2,58 +2,69 @@
 
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
 
-
-export const DeckContext = createContext({ index: 0, moving: false });
+// index: sheet in view. moving: a sheet is part-way across. drain: 0..1, how far
+// the page has scrolled down past the last sheet (gravity strength for the smoke).
+export const DeckContext = createContext({ index: 0, moving: false, drain: 0 });
 
 // Where each new sheet comes in from, in order. Edges are a clean straight cut.
-const FROM: { from: "bottom" | "right" | "top" | "left" }[] = [
-  { from: "bottom" },
-  { from: "right" },
-  { from: "top" },
-  { from: "left" },
-];
+const FROM = ["bottom", "right", "top", "left"] as const;
 const SHEET_PER_PX = 1 / 650; // how far one pixel of scrolling pushes a sheet
-const FOLLOW = 0.18; // how quickly the sheet catches up with your scrolling (per frame)
+const FOLLOW = 0.18; // how quickly things catch up with your scrolling (per frame)
 const SETTLE = 0.09; // gentler easing when a sheet settles on its own
 const SNAP_DELAY = 180; // ms of no input before a part-moved sheet settles
 const COMMIT = 0.3; // push a sheet this far (in your scroll direction) and it completes
+const DRAIN_PX = 0.55; // full gravity after scrolling this fraction of the screen height
 
 /**
  * Full-screen sheets stacked on top of each other. Scrolling (wheel, trackpad,
- * touch drag) pushes the next sheet across the screen in proportion to how far
- * you scroll, smoothed so mouse-wheel clicks glide; when you stop, it settles.
- * `overlay` is drawn above every sheet (the flow simulation).
+ * touch drag) pushes the next sheet across in proportion to how far you scroll;
+ * when you stop, it settles. Past the last sheet the page scrolls down normally
+ * into `after` (the timeline). `overlay` is drawn above everything (the flow).
  */
 export default function Deck({
   panels,
   labels,
   overlay,
+  after,
 }: {
   panels: React.ReactNode[];
   labels: string[];
   overlay?: React.ReactNode;
+  after?: React.ReactNode;
 }) {
   const count = panels.length;
-  const [pos, setPos] = useState(0); // rendered position: 0 = first sheet; 1.5 = second sheet halfway in
+  const last = count - 1;
+  const [pos, setPos] = useState(0); // 0 = first sheet; 1.5 = second sheet halfway in
+  const [scroll, setScroll] = useState(0); // px scrolled down past the last sheet
   const posRef = useRef(0);
-  const goal = useRef(0); // where scrolling wants to be; pos glides toward it
-  const gestureStart = useRef<number | null>(null); // sheet a scroll gesture began on
+  const scrollRef = useRef(0);
+  const goal = useRef(0);
+  const scrollGoal = useRef(0);
+  const gestureStart = useRef<number | null>(null);
+  const gestureScrolls = useRef(false); // this gesture began on the scrolled page
   const lastDir = useRef(1);
   const idleTimer = useRef(0);
   const raf = useRef(0);
   const ease = useRef(FOLLOW);
+  const afterRef = useRef<HTMLDivElement>(null);
 
-  const clamp = useCallback((p: number) => Math.max(0, Math.min(count - 1, p)), [count]);
+  const clamp = useCallback((p: number) => Math.max(0, Math.min(last, p)), [last]);
+  const maxScroll = () => afterRef.current?.offsetHeight ?? 0;
 
-  // Glide the rendered position toward the goal every frame until it arrives.
+  // Glide the rendered values toward their goals every frame until they arrive.
   const run = useCallback(() => {
     if (raf.current) return;
     const tick = () => {
       const d = goal.current - posRef.current;
-      const next = Math.abs(d) < 0.001 ? goal.current : posRef.current + d * ease.current;
-      posRef.current = next;
-      setPos(next);
-      raf.current = next === goal.current ? 0 : requestAnimationFrame(tick);
+      const p = Math.abs(d) < 0.001 ? goal.current : posRef.current + d * ease.current;
+      const ds = scrollGoal.current - scrollRef.current;
+      const sc = Math.abs(ds) < 0.5 ? scrollGoal.current : scrollRef.current + ds * FOLLOW;
+      posRef.current = p;
+      scrollRef.current = sc;
+      setPos(p);
+      setScroll(sc);
+      const done = p === goal.current && sc === scrollGoal.current;
+      raf.current = done ? 0 : requestAnimationFrame(tick);
     };
     raf.current = requestAnimationFrame(tick);
   }, []);
@@ -62,10 +73,19 @@ export default function Deck({
     (p: number) => {
       gestureStart.current = null;
       ease.current = SETTLE;
+      scrollGoal.current = 0;
       goal.current = clamp(Math.round(p));
       run();
     },
     [run, clamp],
+  );
+
+  const scrollBy = useCallback(
+    (px: number) => {
+      scrollGoal.current = Math.max(0, Math.min(maxScroll(), scrollGoal.current + px));
+      run();
+    },
+    [run],
   );
 
   // When input stops, settle on a whole sheet: past COMMIT in the scroll direction moves on.
@@ -84,20 +104,29 @@ export default function Deck({
     }, SNAP_DELAY);
   }, [run, clamp]);
 
-  // Scroll input moves the goal in proportion to distance scrolled, never more than
-  // one sheet away from where the gesture started (so a fast flick can't skip words).
   const nudge = useCallback(
     (deltaPx: number) => {
       if (deltaPx === 0) return;
-      if (gestureStart.current === null) gestureStart.current = Math.round(goal.current);
+      if (gestureStart.current === null) {
+        gestureStart.current = Math.round(goal.current);
+        gestureScrolls.current = scrollGoal.current > 0;
+      }
       lastDir.current = Math.sign(deltaPx);
       ease.current = FOLLOW;
       const from = gestureStart.current;
+      // On the last sheet (reached in an earlier gesture), scrolling moves the page itself.
+      // A gesture that started on the scrolled page stays there, even when it reaches the top.
+      if (gestureScrolls.current || (from === last && goal.current === last && deltaPx > 0)) {
+        scrollBy(deltaPx);
+        scheduleSnap();
+        return;
+      }
+      // Otherwise push sheets, never more than one away from where the gesture started.
       goal.current = clamp(Math.max(from - 1, Math.min(from + 1, goal.current + deltaPx * SHEET_PER_PX)));
       run();
       scheduleSnap();
     },
-    [clamp, run, scheduleSnap],
+    [clamp, run, scheduleSnap, scrollBy, last],
   );
 
   // Mouse wheel and trackpad
@@ -112,7 +141,7 @@ export default function Deck({
     return () => window.removeEventListener("wheel", onWheel);
   }, [nudge]);
 
-  // Touch: dragging up (or left) pushes the next sheet in
+  // Touch: dragging up (or left) moves forward
   useEffect(() => {
     let lx = 0, ly = 0;
     const onStart = (e: TouchEvent) => {
@@ -139,18 +168,24 @@ export default function Deck({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const here = Math.round(goal.current);
-      if (["ArrowRight", "ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey)) {
-        e.preventDefault();
-        goTo(here + 1);
-      } else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey)) {
-        e.preventDefault();
-        goTo(here - 1);
-      } else if (e.key === "Home") goTo(0);
-      else if (e.key === "End") goTo(count - 1);
+      const fwd = ["ArrowRight", "ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey);
+      const back = ["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey);
+      if (!fwd && !back && e.key !== "Home" && e.key !== "End") return;
+      e.preventDefault();
+      const page = window.innerHeight * 0.8;
+      if (e.key === "Home") goTo(0);
+      else if (e.key === "End") {
+        goal.current = last;
+        scrollBy(maxScroll());
+      } else if (fwd) {
+        if (here === last && goal.current === last) scrollBy(page);
+        else goTo(here + 1);
+      } else if (scrollGoal.current > 0) scrollBy(-page);
+      else goTo(here - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goTo, count]);
+  }, [goTo, scrollBy, last]);
 
   useEffect(
     () => () => {
@@ -163,49 +198,66 @@ export default function Deck({
 
   const index = Math.round(pos);
   const moving = pos !== Math.floor(pos);
+  const vh = typeof window === "undefined" ? 800 : window.innerHeight;
+  const drain = Math.min(1, scroll / (vh * DRAIN_PX));
+  const lastTone = last % 2 === 0 ? "tone-light" : "tone-dark";
 
   return (
-    <DeckContext.Provider value={{ index, moving }}>
+    <DeckContext.Provider value={{ index, moving, drain }}>
       <div className="fixed inset-0 touch-none overflow-hidden">
-        {panels.map((panel, i) => {
-          const dir = FROM[(i - 1) % FROM.length];
-          const off = i === 0 ? 0 : 1 - Math.max(0, Math.min(1, pos - (i - 1)));
-          const d = `${(off * 100).toFixed(3)}%`;
-          const transform =
-            i === 0
-              ? undefined
-              : dir.from === "right"
-                ? `translateX(${d})`
-                : dir.from === "left"
-                  ? `translateX(calc(-1 * ${d}))`
-                  : dir.from === "bottom"
-                    ? `translateY(${d})`
-                    : `translateY(calc(-1 * ${d}))`;
-          return (
-            <section
-              key={i}
-              data-panel={i}
-              aria-label={labels[i]}
-              aria-hidden={i !== index}
-              inert={i !== index}
-              className={`absolute inset-0 bg-bg text-fg will-change-transform ${i % 2 === 0 ? "tone-light" : "tone-dark"}`}
-              style={{ transform, zIndex: i + 1, visibility: off >= 1 ? "hidden" : undefined }}
+        <div className="absolute inset-x-0 top-0 will-change-transform" style={{ transform: `translateY(${-scroll}px)` }}>
+          <div className="relative h-dvh overflow-hidden">
+            {panels.map((panel, i) => {
+              const from = FROM[(i - 1) % FROM.length];
+              const off = i === 0 ? 0 : 1 - Math.max(0, Math.min(1, pos - (i - 1)));
+              const d = `${(off * 100).toFixed(3)}%`;
+              const transform =
+                i === 0
+                  ? undefined
+                  : from === "right"
+                    ? `translateX(${d})`
+                    : from === "left"
+                      ? `translateX(-${d})`
+                      : from === "bottom"
+                        ? `translateY(${d})`
+                        : `translateY(-${d})`;
+              return (
+                <section
+                  key={i}
+                  data-panel={i}
+                  aria-label={labels[i]}
+                  aria-hidden={i !== index}
+                  inert={i !== index}
+                  className={`absolute inset-0 bg-bg text-fg will-change-transform ${i % 2 === 0 ? "tone-light" : "tone-dark"}`}
+                  style={{ transform, zIndex: i + 1, visibility: off >= 1 ? "hidden" : undefined }}
+                >
+                  <div className="mx-auto flex h-full w-full max-w-[1280px] flex-col px-[clamp(20px,5vw,72px)] pt-24 pb-20">
+                    {panel}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+          {after && (
+            <div
+              ref={afterRef}
+              inert={index !== last}
+              className={`relative bg-bg text-fg ${lastTone}`}
+              style={{ visibility: index === last ? undefined : "hidden" }}
             >
-              <div className="mx-auto flex h-full w-full max-w-[1280px] flex-col px-[clamp(20px,5vw,72px)] pt-24 pb-20">
-                {panel}
-              </div>
-            </section>
-          );
-        })}
+              {after}
+            </div>
+          )}
+        </div>
 
         {overlay}
 
         {/* The arrow uses difference blending so it inverts with each sheet. */}
         <button
-          onClick={() => goTo(index + 1)}
+          onClick={() => (index === last ? scrollBy(window.innerHeight * 0.8) : goTo(index + 1))}
           aria-label="Next"
           className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 p-3 text-white mix-blend-difference transition-opacity duration-300 ${
-            index >= count - 1 ? "pointer-events-none opacity-0" : "opacity-100"
+            scroll > 4 || (index === last && !after) ? "pointer-events-none opacity-0" : "opacity-100"
           }`}
         >
           <svg width="22" height="34" viewBox="0 0 22 34" fill="none" stroke="currentColor" strokeWidth="2" className="bob">
