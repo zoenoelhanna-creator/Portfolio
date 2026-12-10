@@ -23,7 +23,7 @@ export type Publication = {
 export const publications: Publication[] = [
   {
     title: "A Very Interesting Paper Title Goes Here",
-    authors: "**Zoe Placeholder**, Coauthor One, Coauthor Two",
+    authors: "**Zoë Hanna**, Coauthor One, Coauthor Two",
     venue: "Conference or Journal Name",
     year: 2026,
     type: "paper",
@@ -35,7 +35,7 @@ export const publications: Publication[] = [
   },
   {
     title: "Another Project Written Up as a Preprint",
-    authors: "Coauthor One, **Zoe Placeholder**",
+    authors: "Coauthor One, **Zoë Hanna**",
     venue: "arXiv",
     year: 2025,
     type: "preprint",
@@ -44,7 +44,7 @@ export const publications: Publication[] = [
   },
   {
     title: "Poster or Talk Title",
-    authors: "**Zoe Placeholder**",
+    authors: "**Zoë Hanna**",
     venue: "Workshop, Symposium, or Lab Meeting",
     year: 2025,
     type: "poster",

@@ -1,9 +1,9 @@
 // ✏️ Edit this file to change your name, bio, and links.
 
 export const site = {
-  name: "Zoe Placeholder",
+  name: "Zoë Hanna",
   // Short line under your name in the hero.
-  tagline: "Researcher, builder, and professional rabbit-hole explorer.",
+  tagline: "Engineering and Research", // small subtitle under your name
   email: "you@example.com",
   year: 2026, // Shown in the footer.
   // Paragraphs for the About section.

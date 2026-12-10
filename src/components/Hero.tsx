@@ -12,7 +12,7 @@ export default function Hero() {
         ))}
       </h1>
       <div className="mt-10 border-t border-fg bg-bg pt-6">
-        <p className="max-w-md text-lg">{site.tagline}</p>
+        <p className="text-xl tracking-tight">{site.tagline}</p>
       </div>
     </div>
   );
