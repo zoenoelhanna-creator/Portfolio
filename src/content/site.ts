@@ -4,8 +4,8 @@ export const site = {
   name: "Zoë Hanna",
   // Short line under your name in the hero.
   tagline: "Engineering and Research", // used as the page description
-  // Words that replace your name, one per scroll. Placeholders: change freely.
-  words: ["Engineer", "Researcher", "Fluids", "Combustion"],
+  // Words that replace your name, one per scroll.
+  words: ["Engineer", "Researcher", "Simulator", "Designer"],
   email: "you@example.com",
   year: 2026, // Shown in the footer.
   // Paragraphs for the About section.

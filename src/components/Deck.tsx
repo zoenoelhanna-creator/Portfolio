@@ -1,26 +1,27 @@
 "use client";
 
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
-import FlameFront, { type Edge } from "./FlameFront";
+
 
 export const DeckContext = createContext({ index: 0, moving: false });
 
-// Where each new sheet comes in from, in order. The flame sits on its leading edge.
-const FROM: { from: "bottom" | "right" | "top" | "left"; edge: Edge }[] = [
-  { from: "bottom", edge: "top" },
-  { from: "right", edge: "left" },
-  { from: "top", edge: "bottom" },
-  { from: "left", edge: "right" },
+// Where each new sheet comes in from, in order. Edges are a clean straight cut.
+const FROM: { from: "bottom" | "right" | "top" | "left" }[] = [
+  { from: "bottom" },
+  { from: "right" },
+  { from: "top" },
+  { from: "left" },
 ];
-const FLAME = 160; // px: sheets park this far past the screen so the flame is hidden
-const SHEET_PER_PX = 1 / 700; // how far one pixel of scrolling pushes a sheet
-const SNAP_DELAY = 140; // ms of no input before a half-moved sheet snaps
-const SNAP_EASE = 0.2; // fraction of the remaining distance covered per frame when snapping
+const SHEET_PER_PX = 1 / 650; // how far one pixel of scrolling pushes a sheet
+const FOLLOW = 0.18; // how quickly the sheet catches up with your scrolling (per frame)
+const SETTLE = 0.09; // gentler easing when a sheet settles on its own
+const SNAP_DELAY = 180; // ms of no input before a part-moved sheet settles
+const COMMIT = 0.3; // push a sheet this far (in your scroll direction) and it completes
 
 /**
  * Full-screen sheets stacked on top of each other. Scrolling (wheel, trackpad,
  * touch drag) pushes the next sheet across the screen in proportion to how far
- * you scroll; when you stop, it snaps to finish or fall back.
+ * you scroll, smoothed so mouse-wheel clicks glide; when you stop, it settles.
  * `overlay` is drawn above every sheet (the flow simulation).
  */
 export default function Deck({
@@ -33,65 +34,70 @@ export default function Deck({
   overlay?: React.ReactNode;
 }) {
   const count = panels.length;
-  const [pos, setPos] = useState(0); // 0 = first sheet; 1.5 = second sheet halfway in
+  const [pos, setPos] = useState(0); // rendered position: 0 = first sheet; 1.5 = second sheet halfway in
   const posRef = useRef(0);
-  const target = useRef<number | null>(null); // snapping destination
+  const goal = useRef(0); // where scrolling wants to be; pos glides toward it
+  const gestureStart = useRef<number | null>(null); // sheet a scroll gesture began on
   const lastDir = useRef(1);
   const idleTimer = useRef(0);
   const raf = useRef(0);
+  const ease = useRef(FOLLOW);
 
   const clamp = useCallback((p: number) => Math.max(0, Math.min(count - 1, p)), [count]);
 
-  // Animate toward `target` (snap or button press).
-  const animate = useCallback(() => {
-    cancelAnimationFrame(raf.current);
+  // Glide the rendered position toward the goal every frame until it arrives.
+  const run = useCallback(() => {
+    if (raf.current) return;
     const tick = () => {
-      if (target.current === null) return;
-      const d = target.current - posRef.current;
-      const next = Math.abs(d) < 0.002 ? target.current : posRef.current + d * SNAP_EASE;
+      const d = goal.current - posRef.current;
+      const next = Math.abs(d) < 0.001 ? goal.current : posRef.current + d * ease.current;
       posRef.current = next;
       setPos(next);
-      if (next === target.current) target.current = null;
-      else raf.current = requestAnimationFrame(tick);
+      raf.current = next === goal.current ? 0 : requestAnimationFrame(tick);
     };
     raf.current = requestAnimationFrame(tick);
   }, []);
 
   const goTo = useCallback(
     (p: number) => {
-      target.current = clamp(p);
-      animate();
+      gestureStart.current = null;
+      ease.current = SETTLE;
+      goal.current = clamp(Math.round(p));
+      run();
     },
-    [animate, clamp],
+    [run, clamp],
   );
 
-  // Snap to a whole sheet after input stops: a small push forward is enough to commit.
+  // When input stops, settle on a whole sheet: past COMMIT in the scroll direction moves on.
   const scheduleSnap = useCallback(() => {
     clearTimeout(idleTimer.current);
     idleTimer.current = window.setTimeout(() => {
-      const p = posRef.current;
-      const base = Math.floor(p);
-      const frac = p - base;
+      gestureStart.current = null;
+      const g = goal.current;
+      const base = Math.floor(g);
+      const frac = g - base;
       if (frac === 0) return;
-      const commit = lastDir.current > 0 ? frac > 0.08 : frac > 0.92;
-      goTo(commit ? base + 1 : base);
+      const forward = lastDir.current > 0 ? frac > COMMIT : frac > 1 - COMMIT;
+      ease.current = SETTLE;
+      goal.current = clamp(forward ? base + 1 : base);
+      run();
     }, SNAP_DELAY);
-  }, [goTo]);
+  }, [run, clamp]);
 
+  // Scroll input moves the goal in proportion to distance scrolled, never more than
+  // one sheet away from where the gesture started (so a fast flick can't skip words).
   const nudge = useCallback(
     (deltaPx: number) => {
       if (deltaPx === 0) return;
-      target.current = null;
-      cancelAnimationFrame(raf.current);
+      if (gestureStart.current === null) gestureStart.current = Math.round(goal.current);
       lastDir.current = Math.sign(deltaPx);
-      // Never skip past more than one sheet per gesture.
-      const from = Math.round(posRef.current);
-      const p = clamp(Math.max(from - 1, Math.min(from + 1, posRef.current + deltaPx * SHEET_PER_PX)));
-      posRef.current = p;
-      setPos(p);
+      ease.current = FOLLOW;
+      const from = gestureStart.current;
+      goal.current = clamp(Math.max(from - 1, Math.min(from + 1, goal.current + deltaPx * SHEET_PER_PX)));
+      run();
       scheduleSnap();
     },
-    [clamp, scheduleSnap],
+    [clamp, run, scheduleSnap],
   );
 
   // Mouse wheel and trackpad
@@ -100,7 +106,7 @@ export default function Deck({
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1;
       const delta = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * unit;
-      nudge(Math.max(-160, Math.min(160, delta)));
+      nudge(Math.max(-120, Math.min(120, delta)));
     };
     window.addEventListener("wheel", onWheel, { passive: false });
     return () => window.removeEventListener("wheel", onWheel);
@@ -132,7 +138,7 @@ export default function Deck({
   // Keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const here = Math.round(target.current ?? posRef.current);
+      const here = Math.round(goal.current);
       if (["ArrowRight", "ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey)) {
         e.preventDefault();
         goTo(here + 1);
@@ -149,6 +155,7 @@ export default function Deck({
   useEffect(
     () => () => {
       cancelAnimationFrame(raf.current);
+      raf.current = 0;
       clearTimeout(idleTimer.current);
     },
     [],
@@ -163,7 +170,7 @@ export default function Deck({
         {panels.map((panel, i) => {
           const dir = FROM[(i - 1) % FROM.length];
           const off = i === 0 ? 0 : 1 - Math.max(0, Math.min(1, pos - (i - 1)));
-          const d = `calc(${off} * (100% + ${FLAME}px))`;
+          const d = `${(off * 100).toFixed(3)}%`;
           const transform =
             i === 0
               ? undefined
@@ -184,7 +191,6 @@ export default function Deck({
               className={`absolute inset-0 bg-bg text-fg will-change-transform ${i % 2 === 0 ? "tone-light" : "tone-dark"}`}
               style={{ transform, zIndex: i + 1, visibility: off >= 1 ? "hidden" : undefined }}
             >
-              {i > 0 && <FlameFront moving={off > 0 && off < 1} seed={i} edge={dir.edge} />}
               <div className="mx-auto flex h-full w-full max-w-[1280px] flex-col px-[clamp(20px,5vw,72px)] pt-24 pb-20">
                 {panel}
               </div>
