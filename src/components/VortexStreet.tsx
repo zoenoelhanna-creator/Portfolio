@@ -3,7 +3,8 @@
 /**
  * Live 2D wind tunnel behind the opening screen.
  * Lattice-Boltzmann (D2Q9) flow from left to right. Any element marked
- * data-obstacle (the letters of your name) and the cursor act as solid bodies.
+ * data-obstacle (the letters of your name) are solid bodies, and a round body
+ * glides after the cursor with capped speed, stirring the flow without blowing it up.
  * Smoke streaklines: tracer particles released at the inlet, drawn as 1-bit pixels.
  */
 import { useContext, useEffect, useRef } from "react";
@@ -15,12 +16,15 @@ const W9 = [4 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 36, 1 / 36, 1 / 36, 1 / 36];
 const OPP = [0, 3, 4, 1, 2, 7, 8, 5, 6];
 
 const U0 = 0.12; // inflow speed (lattice units)
-const NU = 0.028; // viscosity: lower = more turbulent, higher = smoother
+const NU = 0.034; // viscosity: lower = more turbulent, higher = smoother
 const OMEGA = 1 / (3 * NU + 0.5);
 const CURSOR_R = 5; // cursor obstacle radius in cells
-const STRIPE = 6; // spacing of smoke streaks in cells
+const STRIPE = 4; // spacing of smoke streaks in cells
 const RES = 3; // drawing pixels per cell (sharper streaks)
-const MAX_PARTICLES = 40000;
+const MAX_PARTICLES = 70000;
+const BODY_MAX_SPEED = 0.08; // cap on the cursor body's speed (lattice units); keeps the flow stable
+const BODY_FOLLOW = 0.04; // how quickly the body chases the pointer
+const BODY_GROW = 0.04; // cells of radius gained or lost per step when appearing or leaving
 
 export default function VortexStreet() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -43,7 +47,9 @@ export default function VortexStreet() {
     let count = 0;
     let solid = new Uint8Array(0), fixedSolid = new Uint8Array(0);
     let img: ImageData;
-    let cursor: { x: number; y: number } | null = null;
+    // The pointer sets a target; a round body glides after it with capped speed.
+    let target: { x: number; y: number } | null = null;
+    const body = { x: 0, y: 0, vx: 0, vy: 0, r: 0 };
     let raf = 0;
 
     const setEq = (c: number, u: number, v: number, rho = 1) => {
@@ -105,17 +111,45 @@ export default function VortexStreet() {
       buildMask();
     };
 
+    const moveBody = () => {
+      if (target) {
+        if (body.r === 0) {
+          body.x = target.x;
+          body.y = target.y;
+          body.vx = body.vy = 0;
+        }
+        let wx = (target.x - body.x) * BODY_FOLLOW;
+        let wy = (target.y - body.y) * BODY_FOLLOW;
+        const sp = Math.hypot(wx, wy);
+        if (sp > BODY_MAX_SPEED) {
+          wx *= BODY_MAX_SPEED / sp;
+          wy *= BODY_MAX_SPEED / sp;
+        }
+        body.vx += (wx - body.vx) * 0.15;
+        body.vy += (wy - body.vy) * 0.15;
+        body.r = Math.min(CURSOR_R, body.r + BODY_GROW);
+      } else {
+        body.vx *= 0.9;
+        body.vy *= 0.9;
+        body.r = Math.max(0, body.r - BODY_GROW);
+      }
+      body.x += body.vx;
+      body.y += body.vy;
+    };
+
+    // solid: 1 = fixed body (letters), 2 = moving cursor body
     const updateSolid = () => {
+      const r2 = body.r * body.r;
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
           const c = y * W + x;
           let s = fixedSolid[c];
-          if (!s && cursor) {
-            const dx = x - cursor.x, dy = y - cursor.y;
-            s = dx * dx + dy * dy <= CURSOR_R * CURSOR_R ? 1 : 0;
+          if (!s && body.r > 0.5) {
+            const dx = x - body.x, dy = y - body.y;
+            s = dx * dx + dy * dy <= r2 ? 2 : 0;
           }
           if (solid[c] && !s) {
-            setEq(c, 0, 0); // a cell the cursor just left becomes fluid at rest
+            setEq(c, body.vx, body.vy); // a cell the body just left moves with it
           }
           solid[c] = s;
         }
@@ -151,7 +185,12 @@ export default function VortexStreet() {
             let ty = y + EY[i];
             if (ty < 0) ty += H; else if (ty >= H) ty -= H;
             const t = ty * W + tx;
-            if (solid[t]) g[OPP[i] * N + c] += post; // bounce back
+            const st = solid[t];
+            if (st === 1) g[OPP[i] * N + c] += post; // bounce back off a still body
+            else if (st === 2) {
+              // bounce back off the moving body, which pushes momentum into the fluid
+              g[OPP[i] * N + c] += post - 6 * W9[i] * (EX[i] * body.vx + EY[i] * body.vy);
+            }
             else g[i * N + t] += post;
           }
         }
@@ -183,7 +222,7 @@ export default function VortexStreet() {
         let ny = y + v * stepsPerFrame;
         if (ny < 0) ny += H; else if (ny >= H) ny -= H;
         if (nx >= W - 1 || nx < 0) continue;
-        if (solid[(ny | 0) * W + (nx | 0)]) continue;
+        // Particles slip through bodies (hidden while inside) so wakes keep their smoke.
         px[n] = nx;
         py[n] = ny;
         n++;
@@ -201,6 +240,7 @@ export default function VortexStreet() {
       d.fill(0);
       const IW = W * RES;
       for (let k = 0; k < count; k++) {
+        if (solid[(py[k] | 0) * W + (px[k] | 0)]) continue;
         const p = (((py[k] * RES) | 0) * IW + ((px[k] * RES) | 0)) * 4;
         d[p + 3] = 255;
       }
@@ -210,8 +250,11 @@ export default function VortexStreet() {
     const loop = () => {
       raf = requestAnimationFrame(loop);
       if (!activeRef.current || document.hidden) return;
-      updateSolid();
-      for (let s = 0; s < stepsPerFrame; s++) step();
+      for (let s = 0; s < stepsPerFrame; s++) {
+        moveBody();
+        updateSolid();
+        step();
+      }
       advect();
       draw();
     };
@@ -220,8 +263,8 @@ export default function VortexStreet() {
       const r = panel.getBoundingClientRect();
       return { x: (cx - r.left) / cell, y: (cy - r.top) / cell };
     };
-    const onMove = (e: PointerEvent) => (cursor = toGrid(e.clientX, e.clientY));
-    const onLeave = () => (cursor = null);
+    const onMove = (e: PointerEvent) => (target = toGrid(e.clientX, e.clientY));
+    const onLeave = () => (target = null);
 
     let resizeTimer = 0;
     const onResize = () => {
