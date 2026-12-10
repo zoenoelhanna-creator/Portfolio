@@ -8,11 +8,11 @@ export const DeckContext = createContext({ index: 0, moving: false, drain: 0 });
 
 // Where each new sheet comes in from, in order. Edges are a clean straight cut.
 const FROM = ["bottom", "right", "top", "left"] as const;
-const SHEET_PER_PX = 1 / 650; // how far one pixel of scrolling pushes a sheet
+const SHEET_PER_PX = 1 / 450; // how far one pixel of scrolling pushes a sheet
 const FOLLOW = 0.18; // how quickly things catch up with your scrolling (per frame)
-const SETTLE = 0.09; // gentler easing when a sheet settles on its own
-const SNAP_DELAY = 180; // ms of no input before a part-moved sheet settles
-const COMMIT = 0.3; // push a sheet this far (in your scroll direction) and it completes
+const SETTLE = 0.12; // gentler easing when a sheet settles on its own
+const SNAP_DELAY = 120; // ms of no input before a part-moved sheet settles
+const COMMIT = 0.05; // any deliberate push this far (in your scroll direction) completes the sheet
 const DRAIN_PX = 0.55; // full gravity after scrolling this fraction of the screen height
 
 /**

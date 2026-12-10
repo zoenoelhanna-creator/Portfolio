@@ -4,8 +4,8 @@
  * Live 2D wind tunnel drawn over every sheet (white smoke with difference
  * blending, so it reads black on white sheets and white on black ones).
  * Lattice-Boltzmann (D2Q9) flow from left to right. Any element marked
- * data-obstacle (the letters of your name) are solid bodies, and a round body
- * glides after the cursor with capped speed, stirring the flow without blowing it up.
+ * data-obstacle (the letters of your name) are solid bodies. Moving the cursor
+ * drags the fluid around it along with it (capped, so it stirs without blowing up).
  * Smoke streaklines: tracer particles released at the inlet, drawn as 1-bit pixels.
  */
 import { useContext, useEffect, useRef } from "react";
@@ -19,14 +19,13 @@ const OPP = [0, 3, 4, 1, 2, 7, 8, 5, 6];
 const U0 = 0.12; // inflow speed (lattice units)
 const NU = 0.05; // viscosity: lower = more turbulent, higher = smoother
 const OMEGA = 1 / (3 * NU + 0.5);
-const CURSOR_R = 8; // cursor obstacle radius in cells
 const STRIPE = 4; // spacing of smoke streaks in cells
 const RES = 3; // drawing pixels per cell (sharper streaks)
 const MAX_PARTICLES = 70000;
 const GRAVITY = 0.05; // cells per frame² of fall at full drain
-const BODY_MAX_SPEED = 0.11; // cap on the cursor body's speed (lattice units); keeps the flow stable
-const BODY_FOLLOW = 0.09; // how quickly the body chases the pointer
-const BODY_GROW = 0.06; // cells of radius gained or lost per step when appearing or leaving
+const STIR_R = 9; // radius (cells) of fluid the cursor drags along
+const STIR_MAX = 0.14; // cap on the speed the cursor can impose (lattice units); keeps the sim stable
+const STIR_BLEND = 0.5; // how strongly fluid under the cursor is pulled to the cursor's velocity
 
 export default function VortexStreet() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -57,9 +56,11 @@ export default function VortexStreet() {
     let count = 0;
     let solid = new Uint8Array(0), fixedSolid = new Uint8Array(0);
     let img: ImageData;
-    // The pointer sets a target; a round body glides after it with capped speed.
+    // Pointer position in grid cells (null when it leaves), and last frame's position.
     let target: { x: number; y: number } | null = null;
-    const body = { x: 0, y: 0, vx: 0, vy: 0, r: 0 };
+    let prevTarget: { x: number; y: number } | null = null;
+    let sx = new Float32Array(0), sy = new Float32Array(0), sw = new Float32Array(0);
+    let stirring = false;
     let raf = 0;
 
     const setEq = (c: number, u: number, v: number, rho = 1) => {
@@ -119,6 +120,9 @@ export default function VortexStreet() {
       fall = new Float32Array(MAX_PARTICLES);
       count = 0;
       solid = new Uint8Array(N);
+      sx = new Float32Array(N);
+      sy = new Float32Array(N);
+      sw = new Float32Array(N);
       canvas.width = W * RES;
       canvas.height = H * RES;
       img = ctx.createImageData(W * RES, H * RES);
@@ -126,50 +130,53 @@ export default function VortexStreet() {
       buildMask();
     };
 
-    const moveBody = () => {
-      if (target) {
-        if (body.r === 0) {
-          body.x = target.x;
-          body.y = target.y;
-          body.vx = body.vy = 0;
-        }
-        let wx = (target.x - body.x) * BODY_FOLLOW;
-        let wy = (target.y - body.y) * BODY_FOLLOW;
-        const sp = Math.hypot(wx, wy);
-        if (sp > BODY_MAX_SPEED) {
-          wx *= BODY_MAX_SPEED / sp;
-          wy *= BODY_MAX_SPEED / sp;
-        }
-        body.vx += (wx - body.vx) * 0.15;
-        body.vy += (wy - body.vy) * 0.15;
-        body.r = Math.min(CURSOR_R, body.r + BODY_GROW);
-      } else {
-        body.vx *= 0.9;
-        body.vy *= 0.9;
-        body.r = Math.max(0, body.r - BODY_GROW);
+    // Paint this frame's cursor motion into a stir field: cells near the path the
+    // pointer just travelled get pulled toward the pointer's (capped) velocity.
+    const stamp = () => {
+      if (stirring) {
+        sw.fill(0);
+        stirring = false;
       }
-      body.x += body.vx;
-      body.y += body.vy;
+      const t = target, pt = prevTarget;
+      prevTarget = t ? { ...t } : null;
+      if (!t || !pt) return;
+      const dx = t.x - pt.x, dy = t.y - pt.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.05 || dist > W / 2) return;
+      let vx = dx / stepsPerFrame, vy = dy / stepsPerFrame;
+      const sp = Math.hypot(vx, vy);
+      if (sp > STIR_MAX) {
+        vx *= STIR_MAX / sp;
+        vy *= STIR_MAX / sp;
+      }
+      const r2 = STIR_R * STIR_R;
+      const samples = Math.max(1, Math.ceil(dist));
+      for (let k = 0; k <= samples; k++) {
+        const cx = pt.x + (dx * k) / samples, cy = pt.y + (dy * k) / samples;
+        const x0 = Math.max(1, Math.floor(cx - STIR_R)), x1 = Math.min(W - 2, Math.ceil(cx + STIR_R));
+        const y0 = Math.max(0, Math.floor(cy - STIR_R)), y1 = Math.min(H - 1, Math.ceil(cy + STIR_R));
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const d2 = (x - cx) ** 2 + (y - cy) ** 2;
+            if (d2 > r2) continue;
+            const w = STIR_BLEND * Math.exp((-2 * d2) / r2);
+            const c = y * W + x;
+            if (w > sw[c]) {
+              sw[c] = w;
+              sx[c] = vx;
+              sy[c] = vy;
+            }
+          }
+        }
+      }
+      stirring = true;
     };
 
-    // solid: 1 = fixed body (letters), 2 = moving cursor body
     const updateSolid = () => {
-      const r2 = body.r * body.r;
-      for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-          const c = y * W + x;
-          let s = fixedSolid[c];
-          if (!s && body.r > 0.5) {
-            const dx = x - body.x, dy = y - body.y;
-            s = dx * dx + dy * dy <= r2 ? 2 : 0;
-          }
-          if (solid[c] && !s) {
-            // A freed cell starts moving with whatever left it.
-            if (solid[c] === 2) setEq(c, body.vx, body.vy);
-            else setEq(c, U0 * 0.5, 0);
-          }
-          solid[c] = s;
-        }
+      for (let c = 0; c < N; c++) {
+        const s = fixedSolid[c];
+        if (solid[c] && !s) setEq(c, U0 * 0.5, 0); // a cell a word just left starts flowing
+        solid[c] = s;
       }
     };
 
@@ -189,7 +196,13 @@ export default function VortexStreet() {
           if (!(rho > 0.2 && rho < 5)) {
             rho = 1; mx = U0; my = 0; // recover from any instability
           }
-          const u = mx / rho, v = my / rho;
+          let u = mx / rho, v = my / rho;
+          const w = sw[c];
+          if (w > 0) {
+            // The cursor drags this fluid toward its own velocity.
+            u += (sx[c] - u) * w;
+            v += (sy[c] - v) * w;
+          }
           ux[c] = u;
           uy[c] = v;
           const uu = 1.5 * (u * u + v * v);
@@ -202,12 +215,7 @@ export default function VortexStreet() {
             let ty = y + EY[i];
             if (ty < 0) ty += H; else if (ty >= H) ty -= H;
             const t = ty * W + tx;
-            const st = solid[t];
-            if (st === 1) g[OPP[i] * N + c] += post; // bounce back off a still body
-            else if (st === 2) {
-              // bounce back off the moving body, which pushes momentum into the fluid
-              g[OPP[i] * N + c] += post - 6 * W9[i] * (EX[i] * body.vx + EY[i] * body.vy);
-            }
+            if (solid[t]) g[OPP[i] * N + c] += post; // bounce back off a body
             else g[i * N + t] += post;
           }
         }
@@ -237,11 +245,13 @@ export default function VortexStreet() {
           (ux[a] * (1 - fx) + ux[a + 1] * fx) * (1 - fy) + (ux[a + W] * (1 - fx) + ux[a + W + 1] * fx) * fy;
         const v =
           (uy[a] * (1 - fx) + uy[a + 1] * fx) * (1 - fy) + (uy[a + W] * (1 - fx) + uy[a + W + 1] * fx) * fy;
+        const inside = solid[(y | 0) * W + (x | 0)] === 1;
         // Falling speed builds up under gravity and fades once it is switched off.
         let fv = fall[k];
         fv = g > 0 ? fv + g * GRAVITY * (0.6 + 0.8 * ((k * 0.618) % 1)) : fv * 0.85;
-        const nx = x + u * stepsPerFrame * (1 - 0.7 * g);
-        let ny = y + v * stepsPerFrame + fv;
+        // Smoke inside a word drifts straight through so it never gets stuck there.
+        const nx = x + (inside ? U0 : u) * stepsPerFrame * (1 - 0.7 * g);
+        let ny = y + (inside ? 0 : v) * stepsPerFrame + fv;
         if (ny >= H) {
           if (fv > 0.01) continue; // drained out of the bottom
           ny -= H;
@@ -282,11 +292,9 @@ export default function VortexStreet() {
     const loop = () => {
       raf = requestAnimationFrame(loop);
       if (document.hidden) return;
-      for (let s = 0; s < stepsPerFrame; s++) {
-        moveBody();
-        updateSolid();
-        step();
-      }
+      stamp();
+      updateSolid();
+      for (let s = 0; s < stepsPerFrame; s++) step();
       advect();
       draw();
     };
