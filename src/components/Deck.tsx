@@ -1,13 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useEffect, useRef, useState } from "react";
 import { site } from "@/content/site";
+import FlameFront from "./FlameFront";
+
+export const DeckContext = createContext({ index: 0, moving: false });
 
 const DURATION = 900; // must match .panel transition in globals.css
 const WHEEL_THRESHOLD = 30;
 
-export default function Deck({ panels, labels }: { panels: React.ReactNode[]; labels: string[] }) {
+export default function Deck({
+  panels,
+  labels,
+  backgrounds = [],
+}: {
+  panels: React.ReactNode[];
+  labels: string[];
+  backgrounds?: React.ReactNode[];
+}) {
   const [index, setIndex] = useState(0);
+  const [moving, setMoving] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const indexRef = useRef(0);
   const locked = useRef(false);
@@ -21,9 +33,13 @@ export default function Deck({ panels, labels }: { panels: React.ReactNode[]; la
       locked.current = true;
       indexRef.current = next;
       setIndex(next);
+      setMoving(true);
       setMenuOpen(false);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      setTimeout(() => (locked.current = false), reduce ? 150 : DURATION);
+      setTimeout(() => {
+        locked.current = false;
+        setMoving(false);
+      }, reduce ? 150 : DURATION);
     },
     [count],
   );
@@ -120,9 +136,10 @@ export default function Deck({ panels, labels }: { panels: React.ReactNode[]; la
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
+    <DeckContext.Provider value={{ index, moving }}>
     <div className="fixed inset-0 overflow-hidden">
       {panels.map((panel, i) => {
-        const transform = i <= index ? (i < index ? "translateX(-12%)" : "translateX(0)") : "translateX(100%)";
+        const transform = i <= index ? (i < index ? "translateX(-12%)" : "translateX(0)") : "translateX(calc(100% + 160px))"; // parked past the flame edge
         return (
           <section
             key={i}
@@ -132,11 +149,13 @@ export default function Deck({ panels, labels }: { panels: React.ReactNode[]; la
             className={`panel absolute inset-0 bg-bg text-fg ${i % 2 === 0 ? "tone-light" : "tone-dark"}`}
             style={{ transform, zIndex: i + 1 }}
           >
+            {i > 0 && <FlameFront moving={moving} seed={i} />}
+            {backgrounds[i]}
             <div
               ref={(el) => {
                 scrollers.current[i] = el;
               }}
-              className="h-full overflow-y-auto overscroll-contain"
+              className="relative h-full overflow-y-auto overscroll-contain"
             >
               <div className="mx-auto flex min-h-full w-full max-w-[1280px] flex-col px-[clamp(20px,5vw,72px)] pt-24 pb-24">
                 {panel}
@@ -204,5 +223,6 @@ export default function Deck({ panels, labels }: { panels: React.ReactNode[]; la
         </div>
       </footer>
     </div>
+    </DeckContext.Provider>
   );
 }

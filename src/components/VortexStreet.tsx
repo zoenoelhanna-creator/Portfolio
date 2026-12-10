@@ -1,0 +1,261 @@
+"use client";
+
+/**
+ * Live 2D wind tunnel behind the opening screen.
+ * Lattice-Boltzmann (D2Q9) flow from left to right. Any element marked
+ * data-obstacle (the letters of your name) and the cursor act as solid bodies.
+ * Smoke streaklines: tracer particles released at the inlet, drawn as 1-bit pixels.
+ */
+import { useContext, useEffect, useRef } from "react";
+import { DeckContext } from "./Deck";
+
+const EX = [0, 1, 0, -1, 0, 1, -1, -1, 1];
+const EY = [0, 0, 1, 0, -1, 1, 1, -1, -1];
+const W9 = [4 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 36, 1 / 36, 1 / 36, 1 / 36];
+const OPP = [0, 3, 4, 1, 2, 7, 8, 5, 6];
+
+const U0 = 0.1; // inflow speed (lattice units)
+const NU = 0.018; // viscosity: lower = more turbulent, less stable
+const OMEGA = 1 / (3 * NU + 0.5);
+const CURSOR_R = 5; // cursor obstacle radius in cells
+const STRIPE = 6; // spacing of smoke streaks in cells
+const RES = 2; // drawing pixels per cell (sharper streaks)
+const MAX_PARTICLES = 40000;
+
+export default function VortexStreet() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { index } = useContext(DeckContext);
+  const activeRef = useRef(index === 0);
+  useEffect(() => {
+    activeRef.current = index === 0;
+  }, [index]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const panel = canvas.parentElement!;
+    const ctx = canvas.getContext("2d")!;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let W = 0, H = 0, N = 0, cell = 6, stepsPerFrame = 2;
+    let f = new Float32Array(0), g = new Float32Array(0);
+    let ux = new Float32Array(0), uy = new Float32Array(0);
+    let px = new Float32Array(0), py = new Float32Array(0);
+    let count = 0, frame = 0;
+    let solid = new Uint8Array(0), fixedSolid = new Uint8Array(0);
+    let img: ImageData;
+    let cursor: { x: number; y: number } | null = null;
+    let raf = 0;
+
+    const setEq = (c: number, u: number, v: number, rho = 1) => {
+      const uu = 1.5 * (u * u + v * v);
+      for (let i = 0; i < 9; i++) {
+        const eu = 3 * (EX[i] * u + EY[i] * v);
+        f[i * N + c] = W9[i] * rho * (1 + eu + 0.5 * eu * eu - uu);
+      }
+    };
+
+    // Rasterize the obstacle text into the grid.
+    const buildMask = () => {
+      fixedSolid = new Uint8Array(N);
+      const off = document.createElement("canvas");
+      off.width = W;
+      off.height = H;
+      const o = off.getContext("2d")!;
+      const base = panel.getBoundingClientRect();
+      o.fillStyle = "#000";
+      panel.querySelectorAll<HTMLElement>("[data-obstacle]").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        const size = parseFloat(cs.fontSize) / cell;
+        o.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+        if ("letterSpacing" in o) {
+          (o as unknown as { letterSpacing: string }).letterSpacing = `${parseFloat(cs.letterSpacing) / cell || 0}px`;
+        }
+        o.textBaseline = "alphabetic";
+        const m = o.measureText(el.textContent ?? "");
+        const top = (r.top - base.top) / cell;
+        const h = r.height / cell;
+        const baseline = top + h / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
+        o.fillText(el.textContent ?? "", (r.left - base.left) / cell, baseline);
+      });
+      const px = o.getImageData(0, 0, W, H).data;
+      for (let c = 0; c < N; c++) fixedSolid[c] = px[c * 4 + 3] > 100 ? 1 : 0;
+    };
+
+    const init = () => {
+      const rect = panel.getBoundingClientRect();
+      const small = rect.width < 700;
+      cell = small ? 7 : 6;
+      stepsPerFrame = small ? 1 : 2;
+      W = Math.ceil(rect.width / cell);
+      H = Math.ceil(rect.height / cell);
+      N = W * H;
+      f = new Float32Array(9 * N);
+      g = new Float32Array(9 * N);
+      ux = new Float32Array(N);
+      uy = new Float32Array(N);
+      px = new Float32Array(MAX_PARTICLES);
+      py = new Float32Array(MAX_PARTICLES);
+      count = 0;
+      solid = new Uint8Array(N);
+      canvas.width = W * RES;
+      canvas.height = H * RES;
+      img = ctx.createImageData(W * RES, H * RES);
+      for (let c = 0; c < N; c++) setEq(c, U0, 0);
+      buildMask();
+    };
+
+    const updateSolid = () => {
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const c = y * W + x;
+          let s = fixedSolid[c];
+          if (!s && cursor) {
+            const dx = x - cursor.x, dy = y - cursor.y;
+            s = dx * dx + dy * dy <= CURSOR_R * CURSOR_R ? 1 : 0;
+          }
+          if (solid[c] && !s) {
+            setEq(c, 0, 0); // a cell the cursor just left becomes fluid at rest
+          }
+          solid[c] = s;
+        }
+      }
+    };
+
+    const step = () => {
+      g.fill(0);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const c = y * W + x;
+          if (solid[c]) continue;
+          let rho = 0, mx = 0, my = 0;
+          for (let i = 0; i < 9; i++) {
+            const v = f[i * N + c];
+            rho += v;
+            mx += EX[i] * v;
+            my += EY[i] * v;
+          }
+          if (!(rho > 0.2 && rho < 5)) {
+            rho = 1; mx = U0; my = 0; // recover from any instability
+          }
+          const u = mx / rho, v = my / rho;
+          ux[c] = u;
+          uy[c] = v;
+          const uu = 1.5 * (u * u + v * v);
+          for (let i = 0; i < 9; i++) {
+            const eu = 3 * (EX[i] * u + EY[i] * v);
+            const feq = W9[i] * rho * (1 + eu + 0.5 * eu * eu - uu);
+            const post = f[i * N + c] + OMEGA * (feq - f[i * N + c]);
+            const tx = x + EX[i];
+            if (tx < 0 || tx >= W) continue;
+            let ty = y + EY[i];
+            if (ty < 0) ty += H; else if (ty >= H) ty -= H;
+            const t = ty * W + tx;
+            if (solid[t]) g[OPP[i] * N + c] += post; // bounce back
+            else g[i * N + t] += post;
+          }
+        }
+      }
+      const tmp = f; f = g; g = tmp;
+      // Inlet: steady flow. Outlet: copy the neighbouring column.
+      for (let y = 0; y < H; y++) {
+        const c0 = y * W;
+        if (!solid[c0]) setEq(c0, U0, 0);
+        const cl = y * W + W - 1;
+        for (let i = 0; i < 9; i++) f[i * N + cl] = f[i * N + cl - 1];
+      }
+    };
+
+    // Move tracer particles with the local flow; drop ones that leave or hit a body.
+    const advect = () => {
+      let n = 0;
+      for (let k = 0; k < count; k++) {
+        const x = px[k], y = py[k];
+        const c = (y | 0) * W + (x | 0);
+        const nx = x + ux[c] * stepsPerFrame;
+        let ny = y + uy[c] * stepsPerFrame;
+        if (ny < 0) ny += H; else if (ny >= H) ny -= H;
+        if (nx >= W - 1 || nx < 0) continue;
+        if (solid[(ny | 0) * W + (nx | 0)]) continue;
+        px[n] = nx;
+        py[n] = ny;
+        n++;
+      }
+      count = n;
+      if (frame++ % 2 === 0) {
+        for (let y = STRIPE / 2; y < H && count < MAX_PARTICLES; y += STRIPE) {
+          px[count] = 0.5;
+          py[count] = y;
+          count++;
+        }
+      }
+    };
+
+    const draw = () => {
+      const d = img.data;
+      d.fill(0);
+      const IW = W * RES;
+      for (let k = 0; k < count; k++) {
+        const p = (((py[k] * RES) | 0) * IW + ((px[k] * RES) | 0)) * 4;
+        d[p + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    };
+
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      if (!activeRef.current || document.hidden) return;
+      updateSolid();
+      for (let s = 0; s < stepsPerFrame; s++) step();
+      advect();
+      draw();
+    };
+
+    const toGrid = (cx: number, cy: number) => {
+      const r = panel.getBoundingClientRect();
+      return { x: (cx - r.left) / cell, y: (cy - r.top) / cell };
+    };
+    const onMove = (e: PointerEvent) => (cursor = toGrid(e.clientX, e.clientY));
+    const onLeave = () => (cursor = null);
+
+    let resizeTimer = 0;
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(init, 200);
+    };
+
+    init();
+    document.fonts?.ready.then(buildMask);
+    if (reduce) {
+      updateSolid();
+      for (let s = 0; s < 1500; s++) {
+        step();
+        if (s % stepsPerFrame === 0) advect();
+      }
+      draw();
+    } else {
+      raf = requestAnimationFrame(loop);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerdown", onMove);
+      document.addEventListener("pointerleave", onLeave);
+      window.addEventListener("pointerup", (e) => e.pointerType !== "mouse" && onLeave());
+    }
+    window.addEventListener("resize", onResize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onMove);
+      document.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden
+      className="pointer-events-none absolute inset-0 h-full w-full"
+      style={{ imageRendering: "pixelated" }}
+    />
+  );
+}
