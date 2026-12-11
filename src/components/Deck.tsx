@@ -89,20 +89,26 @@ export default function Deck({
   );
 
   // When input stops, settle on a whole sheet: past COMMIT in the scroll direction moves on.
+  // End the current gesture: settle on a whole sheet (past COMMIT in the scroll
+  // direction moves on) so the next gesture starts fresh from there.
+  const finishGesture = useCallback(() => {
+    clearTimeout(idleTimer.current);
+    gestureStart.current = null;
+    const g = goal.current;
+    const base = Math.floor(g);
+    const frac = g - base;
+    if (frac === 0) return;
+    const forward = lastDir.current > 0 ? frac > COMMIT : frac > 1 - COMMIT;
+    ease.current = SETTLE;
+    goal.current = clamp(forward ? base + 1 : base);
+    run();
+  }, [run, clamp]);
+
+  // When input stops, finish the gesture.
   const scheduleSnap = useCallback(() => {
     clearTimeout(idleTimer.current);
-    idleTimer.current = window.setTimeout(() => {
-      gestureStart.current = null;
-      const g = goal.current;
-      const base = Math.floor(g);
-      const frac = g - base;
-      if (frac === 0) return;
-      const forward = lastDir.current > 0 ? frac > COMMIT : frac > 1 - COMMIT;
-      ease.current = SETTLE;
-      goal.current = clamp(forward ? base + 1 : base);
-      run();
-    }, SNAP_DELAY);
-  }, [run, clamp]);
+    idleTimer.current = window.setTimeout(finishGesture, SNAP_DELAY);
+  }, [finishGesture]);
 
   const nudge = useCallback(
     (deltaPx: number) => {
@@ -131,20 +137,52 @@ export default function Deck({
 
   // Mouse wheel and trackpad
   useEffect(() => {
+    // A trackpad keeps sending fading "momentum" events after a swipe, so a quick
+    // second swipe arrives with no pause in between. Spot it by its deltas jumping
+    // back up (or flipping direction) and treat it as a new gesture.
+    let prevAbs = 0, prevSign = 0, lastT = 0, startT = 0;
+    let sawFade = false, rises = 0, low = Infinity;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1;
       const delta = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * unit;
+      const now = performance.now();
+      const a = Math.abs(delta), sign = Math.sign(delta);
+      const continuing = now - lastT < SNAP_DELAY;
+      if (!continuing) {
+        startT = now;
+        sawFade = false;
+        rises = 0;
+        low = Infinity;
+      } else {
+        if (a < prevAbs - 0.5) {
+          sawFade = true;
+          rises = 0;
+          low = Math.min(low, a);
+        } else if (a > prevAbs + 1.5) rises++;
+        // Deltas were fading, then clearly climbed again: that's a fresh swipe.
+        if (now - startT > 90 && (sign !== prevSign || (sawFade && rises >= 2 && a - low > 8))) {
+          finishGesture();
+          startT = now;
+          sawFade = false;
+          rises = 0;
+          low = Infinity;
+        }
+      }
+      prevAbs = a;
+      prevSign = sign;
+      lastT = now;
       nudge(Math.max(-120, Math.min(120, delta)));
     };
     window.addEventListener("wheel", onWheel, { passive: false });
     return () => window.removeEventListener("wheel", onWheel);
-  }, [nudge]);
+  }, [nudge, finishGesture]);
 
   // Touch: dragging up (or left) moves forward
   useEffect(() => {
     let lx = 0, ly = 0;
     const onStart = (e: TouchEvent) => {
+      finishGesture(); // every new swipe is its own step
       lx = e.touches[0].clientX;
       ly = e.touches[0].clientY;
     };
@@ -162,7 +200,7 @@ export default function Deck({
       window.removeEventListener("touchstart", onStart);
       window.removeEventListener("touchmove", onMove);
     };
-  }, [nudge]);
+  }, [nudge, finishGesture]);
 
   // Keyboard
   useEffect(() => {
