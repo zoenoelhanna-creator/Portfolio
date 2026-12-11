@@ -16,6 +16,8 @@ export type Project = {
   hoverImage?: string;
   imageFit?: "contain"; // show the whole main image (for drawings) instead of cropping
   gallery?: { src: string; caption: string }[]; // figures shown on the project page
+  // Your own part of a team project, featured near the top of its page.
+  highlight?: { heading: string; body: string; images: { src: string; caption: string }[] };
 };
 
 export const projects: Project[] = [
@@ -60,11 +62,19 @@ export const projects: Project[] = [
     facts: [
       { label: "Course", value: "GEEN 2400: Engineering Projects for the Community" },
       { label: "Team", value: "Five students, working with a CU Boulder geosciences lab" },
+      { label: "My part", value: "Designed the snap-in electronics mounting plate" },
       { label: "Tools", value: "SolidWorks (CAD, thermal simulation), manual and CNC milling, calipers" },
-      { label: "Range", value: "−20 °C to 80 °C, column held within 3 °C" },
       { label: "Cost", value: "$179.87, against a $350 budget" },
       { label: "Tile swap", value: "24 minutes, done by the lab itself" },
     ],
+    highlight: {
+      heading: "My part: the electronics plate",
+      body: "I designed the electronics mounting plate on my own. Before, every tile failure meant cutting out the old Peltier tiles and soldering in new ones. Now the tile wires snap into Wago lever clips on a clear, labeled plate, so the lab can strip a wire, push it in and be done, with no soldering, tools or special training. The plate mounts on the aluminum rail behind the cold plate, which holds it steady so the stiff clips open with one hand, and the printed labels (+T1, T1, +T2, T2) show exactly where each wire goes.",
+      images: [
+        { src: "projects/cold-plate/zoe-plate.jpg", caption: "Me with the mounting plate" },
+        { src: "projects/cold-plate/plate-installed.jpg", caption: "Installed on the rail in the lab, wired to the tiles" },
+      ],
+    },
     sections: [
       {
         heading: "The problem",
@@ -99,7 +109,6 @@ export const projects: Project[] = [
       { src: "projects/cold-plate/assembled.jpg", caption: "All parts slotted together" },
       { src: "projects/cold-plate/thermal-bare.jpg", caption: "Thermal study, bare aluminum at −20 °C: too much spread" },
       { src: "projects/cold-plate/thermal-box.jpg", caption: "With the insulating box: within the 3 °C requirement" },
-      { src: "projects/cold-plate/wago-plate.jpg", caption: "Wago clip plate, so new tiles plug in without soldering" },
     ],
   },
   {

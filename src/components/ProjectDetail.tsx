@@ -106,6 +106,30 @@ export default function ProjectDetail({
         </dl>
       </div>
 
+      {p.highlight && (
+        <section className="tone-light mt-16 bg-bg text-fg">
+          <div className="mx-auto grid max-w-[1280px] gap-10 px-[clamp(20px,5vw,72px)] py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:items-center">
+            <div>
+              <h2 className="font-display text-[clamp(36px,5vw,72px)] leading-[0.9] font-bold uppercase">{p.highlight.heading}</h2>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed">{p.highlight.body}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              {p.highlight.images.map((g) => (
+                <figure key={g.src} className="group">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={g.src}
+                    alt={g.caption}
+                    className="aspect-[3/4] w-full object-cover grayscale transition-[filter] duration-500 group-hover:grayscale-0"
+                  />
+                  <figcaption className="mt-2 text-sm opacity-70">{g.caption}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <article className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] py-16">
         {p.sections.map((s, k) => (
           <section key={s.heading} className="grid gap-4 border-b border-fg/30 py-10 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-16">
