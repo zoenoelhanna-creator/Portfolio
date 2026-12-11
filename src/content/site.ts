@@ -10,7 +10,7 @@ export const site = {
   // Where the contact form sends messages, e.g. a Formspree form URL
   // ("https://formspree.io/f/xxxxxx"). Empty = the form opens the visitor's email app
   // with the message filled in, addressed to `email`.
-  formEndpoint: "",
+  formEndpoint: "https://formspree.io/f/mljnjobv",
   year: 2026, // Shown in the footer.
   // Paragraphs for the About section.
   bio: [
