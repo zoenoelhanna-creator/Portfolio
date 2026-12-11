@@ -1,29 +1,41 @@
-import { resume } from "@/content/resume";
+import { resume, type ResumeItem } from "@/content/resume";
 
-function Rows({ title, rows }: { title: string; rows: { when: string; what: string; where: string; note?: string }[] }) {
+function Block({ title, children, last }: { title: string; children: React.ReactNode; last?: boolean }) {
   return (
-    <div className="grid gap-6 border-t border-fg py-8 md:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className={`grid gap-6 border-t border-fg py-8 md:grid-cols-[12rem_minmax(0,1fr)] ${last ? "border-b" : ""}`}>
       <h3 className="text-xs uppercase tracking-[0.25em] opacity-70">{title}</h3>
-      <ol className="flex flex-col gap-6">
-        {rows.map((r) => (
-          <li key={r.what + r.when} className="grid gap-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6">
-            <span className="font-mono text-xs opacity-70 md:pt-2">{r.when}</span>
-            <span>
-              <span className="block font-display text-[clamp(24px,2.6vw,36px)] leading-[1] font-bold uppercase">{r.what}</span>
-              <span className="mt-1 block text-sm">
-                {r.where}
-                {r.note && <span className="opacity-60"> · {r.note}</span>}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ol>
+      <div>{children}</div>
     </div>
   );
 }
 
-/** Highlights from the résumé, with a download button once the PDF exists. */
+function Items({ items }: { items: ResumeItem[] }) {
+  return (
+    <ol className="flex flex-col gap-8">
+      {items.map((r) => (
+        <li key={r.what} className="grid gap-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6">
+          <span className="font-mono text-xs opacity-70 md:pt-2">{r.when}</span>
+          <div>
+            <span className="block font-display text-[clamp(24px,2.6vw,36px)] leading-[1] font-bold uppercase">{r.what}</span>
+            <span className="mt-1 block text-sm opacity-70">{r.where}</span>
+            <ul className="mt-3 flex max-w-3xl flex-col gap-1.5 text-sm leading-relaxed">
+              {r.bullets.map((b) => (
+                <li key={b} className="grid grid-cols-[1rem_minmax(0,1fr)]">
+                  <span aria-hidden>–</span>
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The résumé, merged into one page, with a download button once the PDF exists. */
 export default function ResumeSection() {
+  const ed = resume.education;
   return (
     <section aria-label="Resume" className="tone-dark bg-bg text-fg">
       <div className="mx-auto w-full max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-28 pb-24">
@@ -34,24 +46,45 @@ export default function ResumeSection() {
               Download PDF ↓
             </a>
           ) : (
-            <span className="border border-fg/40 px-5 py-3 text-sm uppercase tracking-[0.2em] opacity-50" title="Add public/resume.pdf">
-              PDF coming soon
-            </span>
+            <span className="border border-fg/40 px-5 py-3 text-sm uppercase tracking-[0.2em] opacity-50">PDF coming soon</span>
           )}
         </div>
-        <Rows title="Education" rows={resume.education} />
-        <Rows title="Experience" rows={resume.experience} />
-        <div className="grid gap-6 border-t border-b border-fg py-8 md:grid-cols-[14rem_minmax(0,1fr)]">
-          <h3 className="text-xs uppercase tracking-[0.25em] opacity-70">Skills</h3>
-          <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+
+        <Block title="Education">
+          <div className="grid gap-1 md:grid-cols-[9rem_minmax(0,1fr)] md:gap-6">
+            <span className="font-mono text-xs opacity-70 md:pt-2">{ed.when}</span>
+            <div>
+              <span className="block font-display text-[clamp(24px,2.6vw,36px)] leading-[1] font-bold uppercase">{ed.school}</span>
+              <span className="mt-1 block text-sm">{ed.degree}</span>
+              <span className="block text-sm opacity-70">{ed.minor}</span>
+              <span className="mt-3 block text-sm">{ed.notes.join(" · ")}</span>
+              <p className="mt-3 max-w-3xl text-sm leading-relaxed opacity-70">Coursework: {ed.coursework.join(", ")}</p>
+            </div>
+          </div>
+        </Block>
+        <Block title="Research">
+          <Items items={resume.research} />
+        </Block>
+        <Block title="Projects">
+          <Items items={resume.projects} />
+        </Block>
+        <Block title="Leadership">
+          <Items items={resume.leadership} />
+        </Block>
+        <Block title="Skills" last>
+          <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
             {resume.skills.map((s) => (
               <div key={s.group}>
                 <dt className="font-display text-xl font-bold uppercase">{s.group}</dt>
-                <dd className="mt-2 text-sm leading-relaxed opacity-80">{s.items.join(" · ")}</dd>
+                <dd className="mt-2 flex flex-col gap-1 text-sm opacity-80">
+                  {s.items.map((i) => (
+                    <span key={i}>{i}</span>
+                  ))}
+                </dd>
               </div>
             ))}
           </dl>
-        </div>
+        </Block>
       </div>
     </section>
   );

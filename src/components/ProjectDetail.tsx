@@ -81,7 +81,7 @@ export default function ProjectDetail({
 
       <header className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-28">
         <p className="text-xs uppercase tracking-[0.25em] opacity-70">
-          {p.kicker} · {p.year}
+          {p.kicker}{p.year && ` · ${p.year}`}
         </p>
         <h1 className="mt-4 font-display text-[clamp(56px,11vw,180px)] leading-[0.85] font-bold uppercase">{p.title}</h1>
         <p className="mt-8 max-w-2xl text-xl leading-relaxed">{p.summary}</p>

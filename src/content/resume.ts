@@ -1,20 +1,94 @@
-// ✏️ Edit this file to change the Resume section.
-// Put your PDF at public/resume.pdf and set pdf to "/resume.pdf" to turn on the download button.
+// ✏️ Edit this file to change the Resume section. Merged from your resume versions.
+// To turn on the download button, put a PDF at public/resume.pdf and set pdf: "/resume.pdf".
+// (Your current PDFs include your phone number; consider a web copy without it.)
+
+export type ResumeItem = { when: string; what: string; where: string; bullets: string[] };
 
 export const resume = {
-  pdf: "", // e.g. "/resume.pdf"
-  education: [
-    { when: "20XX – 20XX", what: "B.S. Mechanical Engineering", where: "Placeholder University", note: "Focus: fluids and combustion" },
-  ],
-  experience: [
-    { when: "20XX – now", what: "Undergraduate Researcher", where: "Placeholder Lab", note: "Combustion turbulence. Placeholder." },
-    { when: "20XX", what: "Engineering Intern", where: "Placeholder Company", note: "Placeholder." },
-    { when: "20XX", what: "Teaching Assistant", where: "Placeholder Course", note: "Placeholder." },
-  ],
+  pdf: "",
+  education: {
+    school: "University of Colorado Boulder",
+    degree: "B.S. Integrated Design Engineering, Emphasis in Mechanical Engineering",
+    minor: "Minor: Creative Technology and Design",
+    when: "Expected May 2028",
+    notes: ["GPA 3.75", "Dean's List 2024, 2025, 2026"],
+    coursework: [
+      "Fluid Mechanics (in progress)",
+      "Thermodynamics",
+      "Statics",
+      "Mechanics of Solids",
+      "Materials Science for Engineering",
+      "Computer-Aided Design & Fabrication",
+      "Differential Equations with Linear Algebra",
+      "Processes & Materials of Plastics",
+    ],
+  },
+  research: [
+    {
+      when: "Oct 2025 – now",
+      what: "Combustion CFD Undergraduate Research Assistant",
+      where: "Turbulence and Energy Systems Laboratory (TESLa), CU Boulder · PI: Peter Hamlington",
+      bullets: [
+        "High-fidelity unsteady simulations of turbulent combustion with PeleLMeX: finite-rate chemistry, adaptive mesh refinement and embedded boundaries through AMReX",
+        "GPU-accelerated runs on the NCSA Delta supercomputer, with Slurm job scheduling in Linux",
+        "Reduced-domain flameholder and \"flame-in-a-box\" studies that cut per-run cost while keeping turbulence-flame interactions intact",
+        "Python post-processing and flow visualization, presented weekly to the faculty research team",
+      ],
+    },
+  ] as ResumeItem[],
+  projects: [
+    {
+      when: "2026",
+      what: "Cold Plate Design",
+      where: "Thermal design",
+      bullets: ["Placeholder: add a few lines once your write-up is ready."],
+    },
+    {
+      when: "",
+      what: "High-Temperature Methacrylate Tensile Testing",
+      where: "Materials Science for Engineering",
+      bullets: [
+        "Designed dog-bone specimens in CAD and 3D printed them in high-temperature methacrylate resin, adapting print parameters from PLA",
+        "Designed a multi-temperature UTM test procedure, analyzed the data in Excel and presented the temperature-dependent results",
+      ],
+    },
+    {
+      when: "",
+      what: "Drizzle Decelerator (Automated Targeting Turret)",
+      where: "Engineering Design Projects Course",
+      bullets: [
+        "Managed the timeline and delegated tasks for a motorized, sensor-guided water-launching turret",
+        "Laser-cut and fabricated the housing and assembled it from concept sketches through testing",
+        "Integrated and debugged the Arduino-based motor and sensor control system",
+      ],
+    },
+    {
+      when: "",
+      what: "Moka Pot SolidWorks Assembly",
+      where: "Reverse engineering",
+      bullets: [
+        "Modeled every component and mated them into a fully dynamic assembly",
+        "Produced detailed engineering drawings with precise dimensioning and tolerancing",
+      ],
+    },
+  ] as ResumeItem[],
+  leadership: [
+    {
+      when: "Mar 2025 – now",
+      what: "Lead Student Technician",
+      where: "Leeds School of Business IT Department, CU Boulder",
+      bullets: [
+        "Promoted from Student IT Technician to lead a team of 5 technicians supporting faculty, staff and students",
+        "Resolve 15–25+ hardware, software and network tickets a week; completed 8+ full office technology setups",
+        "Rebuilt a computer lab's cable management and train incoming staff on troubleshooting",
+      ],
+    },
+  ] as ResumeItem[],
   skills: [
-    { group: "Simulation", items: ["CFD", "Lattice Boltzmann", "Placeholder"] },
-    { group: "Design", items: ["SolidWorks", "GD&T", "Placeholder"] },
-    { group: "Code", items: ["Python", "MATLAB", "Placeholder"] },
-    { group: "Lab", items: ["UTM testing", "Instrumentation", "Placeholder"] },
+    { group: "CAD & Design", items: ["SolidWorks (CSWA Certified)", "SolidWorks Simulation (FEA, thermal)", "GD&T", "2D engineering drawings"] },
+    { group: "Simulation & HPC", items: ["PeleLMeX", "AMReX", "Cantera", "Reacting-flow CFD", "Slurm", "NCSA Delta (GPU)"] },
+    { group: "Programming", items: ["Python", "MATLAB", "HTML, CSS, JavaScript", "Next.js"] },
+    { group: "Fabrication", items: ["3D printing", "Laser cutting", "Mill, drill press, table saw"] },
+    { group: "Test & Electronics", items: ["Universal testing machines", "Calipers and micrometers", "Arduino controls", "Soldering and wiring"] },
   ],
 };

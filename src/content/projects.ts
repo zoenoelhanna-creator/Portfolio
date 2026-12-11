@@ -1,5 +1,5 @@
 // ✏️ Your projects. Order here is the order on the page; the first is featured.
-// Text marked "Placeholder" is waiting for your real write-up.
+// Filled in from your resume; text marked "Placeholder" is waiting for your write-up.
 
 export type ProjectSection = { heading: string; body: string };
 
@@ -7,7 +7,7 @@ export type Project = {
   slug: string; // used in the link, e.g. #combustion-turbulence
   title: string;
   kicker: string; // short category label
-  year: string;
+  year: string; // leave "" to hide
   summary: string;
   facts: { label: string; value: string }[];
   sections: ProjectSection[];
@@ -21,17 +21,27 @@ export const projects: Project[] = [
     slug: "combustion-turbulence",
     title: "Combustion Turbulence",
     kicker: "Research",
-    year: "Year",
-    summary: "My main research: how turbulence and combustion shape each other.",
+    year: "2025 – now",
+    summary:
+      "High-fidelity simulations of turbulent flames, looking for smaller domains that keep the physics but cost far less to run.",
     facts: [
-      { label: "Role", value: "Researcher" },
-      { label: "Group", value: "Placeholder: lab or advisor" },
-      { label: "Tools", value: "Placeholder: codes, languages, hardware" },
+      { label: "Role", value: "Combustion CFD Undergraduate Research Assistant" },
+      { label: "Group", value: "Turbulence and Energy Systems Laboratory (TESLa), CU Boulder · PI: Peter Hamlington" },
+      { label: "Tools", value: "PeleLMeX, AMReX, Cantera, Python, Slurm, NCSA Delta (GPU)" },
     ],
     sections: [
-      { heading: "The question", body: "Placeholder. What problem are you trying to understand, and why does it matter?" },
-      { heading: "Approach", body: "Placeholder. Simulations, experiments or theory: what you set up and how." },
-      { heading: "Findings", body: "Placeholder. What you have found so far. Figures and videos can go here." },
+      {
+        heading: "The question",
+        body: "Simulating turbulent flames at high fidelity is expensive, and parametric studies need many runs. I investigate practically relevant flameholder geometries with reduced domain sizes, including \"flame-in-a-box\" setups with a smaller spanwise dimension, to see how much the domain can shrink before turbulence-flame interactions change.",
+      },
+      {
+        heading: "Approach",
+        body: "I run unsteady reacting-flow simulations with PeleLMeX, a low-Mach-number solver with finite-rate chemistry, adaptive mesh refinement and embedded boundaries through AMReX. I compile and run them with GPU acceleration on the Delta supercomputer (NCSA, University of Illinois), managing jobs and compute allocation with Slurm.",
+      },
+      {
+        heading: "Analysis",
+        body: "I post-process the results with Python tools, make visualizations that characterize the flow structure, and present findings to the faculty research team each week. Placeholder: add figures or videos here.",
+      },
       { heading: "What's next", body: "Placeholder. Open questions and where the work is heading." },
     ],
   },
@@ -39,11 +49,11 @@ export const projects: Project[] = [
     slug: "cold-plate",
     title: "Cold Plate Design",
     kicker: "Thermal design",
-    year: "Year",
+    year: "2026",
     summary: "A liquid cold plate, taken from requirements through design, analysis and testing.",
     facts: [
       { label: "Role", value: "Placeholder" },
-      { label: "Tools", value: "Placeholder: CAD, CFD/FEA, test equipment" },
+      { label: "Tools", value: "Placeholder: SolidWorks, thermal FEA, test equipment" },
       { label: "Documentation", value: "Placeholder: reports, drawings, test data" },
     ],
     sections: [
@@ -57,36 +67,39 @@ export const projects: Project[] = [
     slug: "moka-pot",
     title: "Moka Pot, Reverse Engineered",
     kicker: "CAD",
-    year: "Year",
-    summary: "A stovetop moka pot taken apart, measured and rebuilt part by part in SolidWorks.",
+    year: "",
+    summary: "Every part of a stovetop moka pot modeled in SolidWorks and mated into a working assembly.",
     facts: [
-      { label: "Role", value: "Placeholder" },
-      { label: "Tools", value: "SolidWorks, calipers" },
+      { label: "Tools", value: "SolidWorks (CSWA certified), calipers" },
+      { label: "Deliverables", value: "Fully mated dynamic assembly, detailed engineering drawings" },
       { label: "Parts", value: "Placeholder: number of parts modeled" },
     ],
     sections: [
-      { heading: "Teardown", body: "Placeholder. Taking it apart and measuring each part." },
-      { heading: "Modeling", body: "Placeholder. How you modeled the tricky geometry." },
-      { heading: "Assembly and drawings", body: "Placeholder. The full assembly, exploded views and drawings." },
+      { heading: "Modeling", body: "I modeled each individual component of the moka pot in SolidWorks. Placeholder: how you measured it and the trickiest geometry." },
+      { heading: "Assembly", body: "The parts are constrained into a fully mated, dynamic assembly that moves the way the real pot does." },
+      { heading: "Drawings", body: "From the assembly I produced multiple detailed engineering drawings, applying precise dimensioning and tolerancing (GD&T)." },
       { heading: "What I learned", body: "Placeholder." },
     ],
   },
   {
     slug: "pmma-testing",
-    title: "PMMA Under Load",
+    title: "Methacrylate Under Heat",
     kicker: "Materials testing",
-    year: "Year",
-    summary: "With a lab partner, I designed a materials test: UTM tensile testing of PMMA at different temperatures.",
+    year: "",
+    summary: "With a partner, I designed a tensile test of 3D-printed high-temperature methacrylate across several temperatures.",
     facts: [
+      { label: "Course", value: "Materials Science for Engineering" },
       { label: "Team", value: "With a partner" },
-      { label: "Material", value: "PMMA (methyl methacrylate)" },
-      { label: "Equipment", value: "Universal testing machine" },
+      { label: "Equipment", value: "Universal testing machine, resin 3D printer, Excel" },
     ],
     sections: [
-      { heading: "Test design", body: "Placeholder. The question, the temperatures chosen and the specimen geometry." },
-      { heading: "Procedure", body: "Placeholder. How samples were conditioned and tested." },
-      { heading: "Results", body: "Placeholder. Stress-strain curves and how strength and ductility changed with temperature." },
-      { heading: "Takeaways", body: "Placeholder." },
+      {
+        heading: "Specimens",
+        body: "We designed dog-bone tensile specimens in CAD and 3D printed them in a high-temperature methacrylate resin, adapting the print parameters from standard PLA processes.",
+      },
+      { heading: "Test design", body: "We designed a procedure to test the specimens at multiple temperatures on a universal testing machine (UTM). Placeholder: temperatures and how samples were conditioned." },
+      { heading: "Results", body: "We analyzed the tensile data in Excel to show how the mechanical properties changed with temperature. Placeholder: add the stress-strain curves." },
+      { heading: "Takeaways", body: "We presented the findings in a formal technical presentation. Placeholder: key takeaways." },
     ],
   },
 ];
