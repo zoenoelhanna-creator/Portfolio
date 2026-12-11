@@ -1,7 +1,7 @@
 // ✏️ Your projects. Order here is the order on the page; the first is featured.
 // Filled in from your resume; text marked "Placeholder" is waiting for your write-up.
 
-export type ProjectSection = { heading: string; body: string };
+export type ProjectSection = { heading: string; body: string; images?: { src: string; caption: string }[] };
 
 export type Project = {
   slug: string; // used in the link, e.g. #combustion-turbulence
@@ -79,6 +79,10 @@ export const projects: Project[] = [
       {
         heading: "The problem",
         body: "The lab's carbon isotope isolation uses a cold plate that must reach −20 °C and 80 °C. Plates rated for that range cost over $1,000, so the lab used a $350 plate that burned out twice a year. Thermal imaging showed why: its two Peltier tiles were rated to 75 °C, five degrees short. The gas chromatograph (GC) column also sat in a box of loose metal beads, which was messy and a slipping hazard.",
+        images: [
+          { src: "projects/cold-plate/old-beads.jpg", caption: "The old setup: the coiled column sat in loose metal pebbles that spilled out" },
+          { src: "projects/cold-plate/old-plate-flir.jpg", caption: "Thermal image of the old cold plate failing to reach temperature" },
+        ],
       },
       {
         heading: "Constraints",
@@ -87,28 +91,36 @@ export const projects: Project[] = [
       {
         heading: "Design iterations",
         body: "We pretotyped a compact coil, a coiling jig, a bead basket, a modular plate with a hatch and a dual hot/cold system. The winner replaced the beads entirely: a two-piece 6061 aluminum block whose slot clamps the coiled column. We 3D printed the slot at several sizes and test-fit real columns to dial in tolerances before cutting metal. For the tiles, Wago lever clips on a rail-mounted plate let new tiles plug in instead of being soldered.",
+        images: [
+          { src: "projects/cold-plate/fit-prints.jpg", caption: "3D-printed slot sizes for test-fitting real GC columns" },
+        ],
       },
       {
         heading: "Manufacturing",
         body: "The blocks were milled from solid aluminum with manual and CNC work. When a 1/8 inch end mill couldn't reach part of the tile-side geometry, we made a small DFM change: we split off a U-shaped piece so a 3/8 inch end mill could cut the slot, then reattached it with M4 screws and thermal paste. Holes were tapped to M5 and M4.",
+        images: [
+          { src: "projects/cold-plate/assembled.jpg", caption: "The machined parts slotted together" },
+        ],
       },
       {
         heading: "Testing",
         body: "Caliper checks against the drawings found two dimensions out of tolerance, which were re-milled, and a fit test showed the halves were too tight to separate, so they were remachined. A SolidWorks thermal study showed the bare aluminum missed the 3 °C requirement, and adding the PA12 insulating box brought it within range at both −20 °C and 80 °C. In the lab the assembly ran at −20 °C, and the lab swapped the tiles using our procedure in 24 minutes.",
+        images: [
+          { src: "projects/cold-plate/thermal-bare.jpg", caption: "My thermal study, bare aluminum at −20 °C: too much spread" },
+          { src: "projects/cold-plate/thermal-box.jpg", caption: "With the insulating box: within the 3 °C requirement" },
+        ],
       },
       {
         heading: "Outcome",
         body: "At the Engineering Projects Design Exposition 2026, our group won Best Engineering Project for the Community. The system cost $179.87, well under the $350 budget, and the only recurring cost is about $12 a year in tiles instead of two new plates. Next steps from the lab's feedback: tighten up the procedure documents, widen the column tolerances for hand-bent coils, find a new support for the box, and follow up for six months.",
+        images: [
+          { src: "projects/cold-plate/running-frost.jpg", caption: "Fully assembled and running in the lab; the frost on the block shows it's working" },
+        ],
       },
     ],
     gallery: [
-      { src: "projects/cold-plate/running-frost.jpg", caption: "Fully assembled and running in the lab; the frost on the block shows it's working" },
       { src: "projects/cold-plate/thermal-camera.jpg", caption: "A thermal camera catching the block as it gets cold" },
       { src: "projects/cold-plate/cover.png", caption: "The full system: Peltier tiles, aluminum block and insulating box" },
-      { src: "projects/cold-plate/fit-prints.jpg", caption: "3D-printed slot sizes for test-fitting real GC columns" },
-      { src: "projects/cold-plate/assembled.jpg", caption: "All parts slotted together" },
-      { src: "projects/cold-plate/thermal-bare.jpg", caption: "Thermal study, bare aluminum at −20 °C: too much spread" },
-      { src: "projects/cold-plate/thermal-box.jpg", caption: "With the insulating box: within the 3 °C requirement" },
       { src: "projects/cold-plate/lab-setup.jpg", caption: "In the lab's setup, with my electronics plate on the rail behind it" },
       { src: "projects/cold-plate/insulated.jpg", caption: "With the insulating box in place" },
       {

@@ -151,7 +151,29 @@ export default function ProjectDetail({
               <span className="mr-3 font-mono text-sm font-normal opacity-60">{String(k + 1).padStart(2, "0")}</span>
               {s.heading}
             </h2>
-            <p className="max-w-2xl text-lg leading-relaxed opacity-90">{s.body}</p>
+            <div>
+              <p className="max-w-2xl text-lg leading-relaxed opacity-90">{s.body}</p>
+              {s.images && (
+                <div className={`mt-8 grid gap-4 ${s.images.length > 1 ? "sm:grid-cols-2" : ""}`}>
+                  {s.images.map((g) => (
+                    <figure key={g.src} className="group">
+                      <div className="tone-light overflow-hidden bg-bg">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={g.src}
+                          alt={g.caption}
+                          loading="lazy"
+                          className={`w-full object-contain grayscale transition-[filter] duration-500 group-hover:grayscale-0 ${
+                            s.images!.length > 1 ? "aspect-[4/3]" : "max-h-[70vh]"
+                          }`}
+                        />
+                      </div>
+                      <figcaption className="mt-2 text-sm opacity-70">{g.caption}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
         ))}
         {p.gallery && (
