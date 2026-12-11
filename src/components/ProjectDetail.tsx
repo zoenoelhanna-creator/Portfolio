@@ -95,7 +95,7 @@ export default function ProjectDetail({
             <img
               src={p.image}
               alt=""
-              className={`mx-auto block w-full grayscale ${
+              className={`mx-auto block w-full ${
                 p.imageFit === "contain" ? "max-h-[calc(100dvh-7rem)] object-contain p-6" : "aspect-[16/8] max-h-[calc(100dvh-7rem)] object-cover"
               }`}
             />
@@ -134,7 +134,7 @@ export default function ProjectDetail({
                   <img
                     src={g.src}
                     alt={g.caption}
-                    className="aspect-[3/4] w-full object-cover grayscale transition-[filter] duration-500 group-hover:grayscale-0"
+                    className="aspect-[3/4] w-full object-cover"
                   />
                   <figcaption className="mt-2 text-sm opacity-70">{g.caption}</figcaption>
                 </figure>
@@ -163,7 +163,7 @@ export default function ProjectDetail({
                           src={g.src}
                           alt={g.caption}
                           loading="lazy"
-                          className={`w-full object-contain grayscale transition-[filter] duration-500 group-hover:grayscale-0 ${
+                          className={`w-full object-contain ${
                             s.images!.length > 1 ? "aspect-[4/3]" : "max-h-[70vh]"
                           }`}
                         />
@@ -186,7 +186,7 @@ export default function ProjectDetail({
                     src={g.src}
                     alt={g.caption}
                     loading="lazy"
-                    className="aspect-[4/3] w-full object-contain grayscale transition-[filter] duration-500 group-hover:grayscale-0"
+                    className="aspect-[4/3] w-full object-contain"
                   />
                 </div>
                 <figcaption className="mt-2 text-sm opacity-70">{g.caption}</figcaption>

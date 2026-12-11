@@ -10,7 +10,7 @@ function Art({ p, alt, className }: { p: Project; alt?: boolean; className?: str
   if (src) {
     const fit = !alt && p.imageFit === "contain" ? "object-contain" : "object-cover";
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" className={`${className} ${fit} ${alt && p.hoverImage ? "" : "grayscale"}`} />;
+    return <img src={src} alt="" className={`${className} ${fit}`} />;
   }
   return <ProjectArt slug={p.slug} alt={alt} className={className} />;
 }
