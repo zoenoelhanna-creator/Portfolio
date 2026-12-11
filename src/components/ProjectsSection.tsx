@@ -52,21 +52,29 @@ function TilesLayout({ open }: { open: (p: Project, el: HTMLElement) => void }) 
 
 export default function ProjectsSection() {
   const [active, setActive] = useState<{ project: Project; rect: DOMRect } | null>(null);
-  const openedHere = useRef(false);
+  const pushed = useRef(false); // we added a history entry for the open project
+  const ignorePop = useRef(0);
 
   const open = useCallback((p: Project, el: HTMLElement) => {
-    openedHere.current = true;
     setActive({ project: p, rect: el.getBoundingClientRect() });
-    if (location.hash !== `#${p.slug}`) location.hash = p.slug;
+    try {
+      history.pushState({ project: p.slug }, "", `#${p.slug}`);
+      pushed.current = true;
+    } catch {
+      pushed.current = false; // some embeds block history; the page still works without it
+    }
   }, []);
 
+  // Close first, then tidy history. Closing never waits on the browser, so the
+  // page can't get stuck if history is blocked or behaves differently in an embed.
   const close = useCallback(() => {
-    if (openedHere.current) {
-      openedHere.current = false;
-      history.back(); // removes the #project from history; hashchange closes the page
-    } else {
-      history.replaceState(null, "", location.pathname + location.search);
-      setActive(null);
+    setActive(null);
+    if (pushed.current) {
+      pushed.current = false;
+      ignorePop.current = performance.now();
+      try {
+        history.back();
+      } catch {}
     }
   }, []);
 
@@ -80,9 +88,15 @@ export default function ProjectsSection() {
       const rect = el?.getBoundingClientRect() ?? new DOMRect(innerWidth / 2 - 50, innerHeight / 2 - 50, 100, 100);
       setActive((a) => (a?.project.slug === slug ? a : { project: p, rect }));
     };
+    const onPop = () => {
+      // Ignore the step back we just made ourselves in close().
+      if (performance.now() - ignorePop.current < 400) return;
+      pushed.current = false;
+      sync();
+    };
     sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
 
   return (

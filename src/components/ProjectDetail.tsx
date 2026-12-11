@@ -30,7 +30,10 @@ export default function ProjectDetail({
     return () => cancelAnimationFrame(id);
   }, []);
 
+  const closing = useRef(false);
   const close = () => {
+    if (closing.current) return; // Esc and Back together must close only once
+    closing.current = true;
     setPhase("closing");
     setTimeout(onClose, reduce ? 0 : MS);
   };
@@ -57,7 +60,7 @@ export default function ProjectDetail({
     <div
       ref={scroller}
       tabIndex={-1}
-      data-own-scroll
+      data-own-scroll={phase === "closing" ? undefined : ""}
       role="dialog"
       aria-modal="true"
       aria-label={p.title}
@@ -66,6 +69,7 @@ export default function ProjectDetail({
         clipPath: clip,
         transition: reduce ? "none" : `clip-path ${MS}ms cubic-bezier(0.77, 0, 0.18, 1)`,
         touchAction: "pan-y",
+        pointerEvents: phase === "closing" ? "none" : undefined,
       }}
     >
       <button
