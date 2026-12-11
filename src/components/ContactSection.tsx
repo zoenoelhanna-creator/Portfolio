@@ -37,7 +37,7 @@ export default function ContactSection() {
     "w-full border-0 border-b border-fg bg-transparent px-0 py-3 text-lg text-fg outline-none placeholder:text-fg/40 focus:border-b-2";
 
   return (
-    <section aria-label="Contact" className="tone-light bg-bg text-fg">
+    <section data-nav="Contact" aria-label="Contact" className="tone-light bg-bg text-fg">
       <div className="mx-auto grid w-full max-w-[1280px] gap-12 px-[clamp(20px,5vw,72px)] pt-28 pb-16 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div>
           <h2 className="font-display text-[clamp(48px,8vw,120px)] leading-[0.85] font-bold uppercase">Contact</h2>

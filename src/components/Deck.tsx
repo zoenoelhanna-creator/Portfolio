@@ -21,6 +21,7 @@ const COMMIT = 0.15; // pushed this far (in your scroll direction), the sheet gl
 // long trackpad glide moves exactly one word instead of blasting through them all.
 const STEP_GAP = 450; // ms
 const SWIPE_GAP = 900; // ms: a fresh trackpad swipe inside one long glide counts only after this
+const MENU_AT = 0.5; // the section menu appears after scrolling this fraction of a screen past the last word
 const DRAIN_PX = 0.55; // full gravity after scrolling this fraction of the screen height
 
 /**
@@ -292,6 +293,33 @@ export default function Deck({
     [],
   );
 
+  // Sections below the words that the menu can jump to: [data-nav] elements, with their tops.
+  const [navItems, setNavItems] = useState<{ name: string; top: number }[]>([]);
+  const [endScroll, setEndScroll] = useState(0);
+  useEffect(() => {
+    const box = afterRef.current;
+    if (!box) return;
+    const measure = () => {
+      const base = box.getBoundingClientRect().top;
+      setNavItems(
+        Array.from(box.querySelectorAll<HTMLElement>("[data-nav]")).map((el) => ({
+          name: el.dataset.nav!,
+          top: el.getBoundingClientRect().top - base,
+        })),
+      );
+      setEndScroll(box.offsetHeight);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+  const jumpTo = (top: number) => {
+    goal.current = last;
+    scrollGoal.current = Math.max(0, Math.min(maxScroll(), window.innerHeight + top));
+    run();
+  };
+
   const index = Math.round(pos);
   const moving = pos !== Math.floor(pos);
   const vh = typeof window === "undefined" ? 800 : window.innerHeight;
@@ -347,6 +375,33 @@ export default function Deck({
         </div>
 
         {overlay}
+
+        {/* Once you're past the last word, a small menu jumps to each section below. */}
+        {after && (
+          <nav
+            aria-label="Sections"
+            inert={scroll < vh * MENU_AT}
+            className={`fixed top-5 right-[clamp(20px,5vw,72px)] z-50 flex gap-[clamp(16px,2.5vw,36px)] font-sans text-[13px] tracking-[0.2em] text-white uppercase mix-blend-difference transition-[opacity,transform] duration-500 ${
+              scroll >= vh * MENU_AT ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
+            }`}
+          >
+            {navItems.map(({ name, top }, i, all) => {
+              // The section under the upper part of the screen is current; at the very bottom, the last one is.
+              const line = scroll + vh * 0.4 - vh;
+              const cur = scroll >= endScroll - 2 ? all.length - 1 : all.findLastIndex((n) => n.top <= line);
+              return (
+                <button
+                  key={name}
+                  onClick={() => jumpTo(top)}
+                  aria-current={i === cur ? "true" : undefined}
+                  className="uppercase underline-offset-[6px] hover:underline aria-[current]:underline"
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </nav>
+        )}
 
         {/* The arrow uses difference blending so it inverts with each sheet. */}
         <button

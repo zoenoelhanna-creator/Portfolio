@@ -122,7 +122,7 @@ export default function ProjectsSection() {
   }, []);
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-[16vh] pb-24">
+    <div data-nav="Projects" className="mx-auto w-full max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-[16vh] pb-24">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <h2 className="font-display text-[clamp(48px,8vw,120px)] leading-[0.85] font-bold uppercase">Projects</h2>
       </div>

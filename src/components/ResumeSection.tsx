@@ -37,7 +37,7 @@ function Items({ items }: { items: ResumeItem[] }) {
 export default function ResumeSection() {
   const ed = resume.education;
   return (
-    <section aria-label="Resume" className="tone-dark bg-bg text-fg">
+    <section data-nav="Resume" aria-label="Resume" className="tone-dark bg-bg text-fg">
       <div className="mx-auto w-full max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-28 pb-24">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <h2 className="font-display text-[clamp(48px,8vw,120px)] leading-[0.85] font-bold uppercase">Resume</h2>
