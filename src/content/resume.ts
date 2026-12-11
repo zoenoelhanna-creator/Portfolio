@@ -46,6 +46,7 @@ export const resume = {
         "Independently designed a rail-mounted, labeled electronics plate with Wago lever clips so tiles snap in and out with no soldering",
         "Tolerance-tested 3D-printed fits, then manual and CNC milled; a SolidWorks thermal study confirmed the insulated block held the column within 3 °C",
         "Delivered for $179.87 against a $350 budget; the lab swapped tiles with our procedure in 24 minutes",
+        "Won Best Engineering Project for the Community at the Engineering Projects Design Exposition 2026",
       ],
     },
     {

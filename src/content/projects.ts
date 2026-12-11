@@ -56,7 +56,7 @@ export const projects: Project[] = [
     year: "Fall 2026",
     summary:
       "A cheaper, longer-lasting fix for a geosciences lab's failing cold plate: swappable Peltier tiles and a machined aluminum block in place of loose metal beads.",
-    image: "projects/cold-plate/team.jpg",
+    image: "projects/cold-plate/cover.png",
     imageFit: "contain",
     hoverImage: "projects/cold-plate/block.jpg",
     facts: [
@@ -65,7 +65,7 @@ export const projects: Project[] = [
       { label: "My part", value: "Designed the snap-in electronics mounting plate" },
       { label: "Tools", value: "SolidWorks (CAD, thermal simulation), manual and CNC milling, calipers" },
       { label: "Cost", value: "$179.87, against a $350 budget" },
-      { label: "Tile swap", value: "24 minutes, done by the lab itself" },
+      { label: "Award", value: "Best Engineering Project for the Community, Engineering Projects Design Exposition 2026" },
     ],
     highlight: {
       heading: "My part: the electronics plate",
@@ -98,17 +98,20 @@ export const projects: Project[] = [
       },
       {
         heading: "Outcome",
-        body: "The system cost $179.87, well under the $350 budget, and the only recurring cost is about $12 a year in tiles instead of two new plates. Next steps from the lab's feedback: tighten up the procedure documents, widen the column tolerances for hand-bent coils, find a new support for the box, and follow up for six months.",
+        body: "At the Engineering Projects Design Exposition 2026, our group won Best Engineering Project for the Community. The system cost $179.87, well under the $350 budget, and the only recurring cost is about $12 a year in tiles instead of two new plates. Next steps from the lab's feedback: tighten up the procedure documents, widen the column tolerances for hand-bent coils, find a new support for the box, and follow up for six months.",
       },
     ],
     gallery: [
-      { src: "projects/cold-plate/cover.png", caption: "The system: Peltier tiles, aluminum block and insulating box" },
       { src: "projects/cold-plate/installed.jpg", caption: "Installed and running at −20 °C" },
       { src: "projects/cold-plate/exploded.jpg", caption: "Exploded CAD of the aluminum block and insulating box" },
       { src: "projects/cold-plate/fit-prints.jpg", caption: "3D-printed slot sizes for test-fitting real GC columns" },
       { src: "projects/cold-plate/assembled.jpg", caption: "All parts slotted together" },
       { src: "projects/cold-plate/thermal-bare.jpg", caption: "Thermal study, bare aluminum at −20 °C: too much spread" },
       { src: "projects/cold-plate/thermal-box.jpg", caption: "With the insulating box: within the 3 °C requirement" },
+      {
+        src: "projects/cold-plate/team.jpg",
+        caption: "Our team at the Engineering Projects Design Exposition 2026, where we won Best Engineering Project for the Community",
+      },
     ],
   },
   {
