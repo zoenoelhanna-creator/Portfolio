@@ -40,7 +40,10 @@ body {
   50% { transform: translateY(7px); }
 }
 .bob { animation: bob 1.6s ease-in-out infinite; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { animation: marquee 50s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .rise, .bob { animation: none; }
+  .marquee { animation-duration: 160s; }
 }

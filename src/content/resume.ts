@@ -94,7 +94,7 @@ export const resume = {
   skills: [
     { group: "CAD & Design", items: ["SolidWorks (CSWA Certified)", "SolidWorks Simulation (FEA, thermal)", "GD&T", "2D engineering drawings"] },
     { group: "Simulation & HPC", items: ["PeleLMeX", "AMReX", "Cantera", "Reacting-flow CFD", "Slurm", "NCSA Delta (GPU)"] },
-    { group: "Programming", items: ["Python", "MATLAB", "HTML, CSS, JavaScript", "Next.js"] },
+    { group: "Programming", items: ["Python", "MATLAB", "HTML, CSS, JavaScript", "Next.js", "LaTeX", "Git and GitHub"] },
     { group: "Fabrication", items: ["3D printing", "Laser cutting", "Mill, drill press, table saw"] },
     { group: "Test & Electronics", items: ["Universal testing machines", "Calipers and micrometers", "Arduino controls", "Soldering and wiring"] },
   ],
