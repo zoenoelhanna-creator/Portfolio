@@ -7,6 +7,9 @@ export const site = {
   // Words that replace your name, one per scroll.
   words: ["Engineer", "Researcher", "Simulator", "Designer"],
   email: "you@example.com",
+  // Where the contact form sends messages, e.g. a Formspree form URL
+  // ("https://formspree.io/f/xxxxxx"). Empty = form shows "not connected yet".
+  formEndpoint: "",
   year: 2026, // Shown in the footer.
   // Paragraphs for the About section.
   bio: [

@@ -245,6 +245,10 @@ export default function Deck({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (ownScroll()) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)) && e.key !== "Escape") {
+        if (t.tagName !== "BUTTON" || e.key === " ") return; // let typing and buttons work
+      }
       const here = Math.round(goal.current);
       const fwd = ["ArrowRight", "ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey);
       const back = ["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey);
@@ -265,6 +269,20 @@ export default function Deck({
     return () => window.removeEventListener("keydown", onKey);
   }, [goTo, scrollBy, last]);
 
+  // Tabbing to a link or field further down the page scrolls it into view.
+  useEffect(() => {
+    const onFocus = (e: FocusEvent) => {
+      const el = e.target as HTMLElement;
+      if (!afterRef.current?.contains(el)) return;
+      const root = afterRef.current.closest<HTMLElement>("[data-deck-root]");
+      if (root) root.scrollTop = root.scrollLeft = 0; // the browser may try to scroll the clipped box itself
+      const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight) scrollBy(r.top - window.innerHeight * 0.35);
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, [scrollBy]);
+
   useEffect(
     () => () => {
       cancelAnimationFrame(raf.current);
@@ -282,7 +300,7 @@ export default function Deck({
 
   return (
     <DeckContext.Provider value={{ index, moving, drain }}>
-      <div className="fixed inset-0 touch-none overflow-hidden">
+      <div data-deck-root className="fixed inset-0 touch-none overflow-hidden">
         <div className="absolute inset-x-0 top-0 will-change-transform" style={{ transform: `translateY(${-scroll}px)` }}>
           <div className="relative h-dvh overflow-hidden">
             {panels.map((panel, i) => {
