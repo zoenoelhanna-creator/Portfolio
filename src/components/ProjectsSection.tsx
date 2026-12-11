@@ -82,6 +82,15 @@ export default function ProjectsSection() {
         history.back();
       } catch {}
     }
+    // Make sure the #project is gone from the address even where history.back()
+    // is blocked (as in some embeds), so a reload starts on the home screen.
+    setTimeout(() => {
+      if (projects.some((x) => `#${x.slug}` === location.hash)) {
+        try {
+          history.replaceState(null, "", location.pathname + location.search);
+        } catch {}
+      }
+    }, 150);
   }, []);
 
   // Browser back/forward and direct links (#slug) open and close project pages.
@@ -100,6 +109,13 @@ export default function ProjectsSection() {
       pushed.current = false;
       sync();
     };
+    // A reload always starts on the home screen; a fresh link to #project still opens it.
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (nav?.type === "reload" && location.hash) {
+      try {
+        history.replaceState(null, "", location.pathname + location.search);
+      } catch {}
+    }
     sync();
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
