@@ -16,6 +16,7 @@ export type Project = {
   hoverImage?: string;
   imageFit?: "contain"; // show the whole main image (for drawings) instead of cropping
   hoverFit?: "contain"; // show the hover picture whole instead of filling the tile
+  tileFit?: "contain" | "cover"; // the tile's main picture, when it should differ from imageFit
   gallery?: { src: string; caption: string }[]; // figures shown on the project page
   // Your own part of a team project, featured near the top of its page.
   highlight?: { heading: string; body: string; images: { src: string; caption: string }[] };
@@ -183,21 +184,47 @@ export const projects: Project[] = [
     slug: "pmma-testing",
     title: "Methacrylate Under Heat",
     kicker: "Materials testing",
-    year: "",
-    summary: "With a partner, I designed a tensile test of 3D-printed high-temperature methacrylate across several temperatures.",
+    year: "Spring 2026",
+    summary:
+      "Seventeen 3D-printed methacrylate dog bones, pulled apart in a universal testing machine from about 16 °C up to 80 °C, to see how temperature changes the material's strength.",
+    image: "projects/methacrylate/heat-gun-test.jpg",
+    imageFit: "contain",
+    tileFit: "cover",
+    hoverImage: "projects/methacrylate/control.jpg",
+    hoverFit: "contain",
     facts: [
-      { label: "Course", value: "Materials Science for Engineering" },
+      { label: "Course", value: "MCEN 3024: Materials Science for Engineering" },
       { label: "Team", value: "With a partner" },
-      { label: "Equipment", value: "Universal testing machine, resin 3D printer, Excel" },
+      { label: "Material", value: "High-temperature methacrylate SLA resin, printed on a Formlabs Form 3" },
+      { label: "Specimens", value: "17 dog bones across five conditions" },
+      { label: "Equipment", value: "Universal testing machine, heat gun, dry ice, Excel" },
     ],
     sections: [
       {
-        heading: "Specimens",
-        body: "We designed dog-bone tensile specimens in CAD and 3D printed them in a high-temperature methacrylate resin, adapting the print parameters from standard PLA processes.",
+        heading: "The material",
+        body: "Methacrylate resins are built from methacrylate monomers. As temperature rises, the polymer chains move more freely, so the material gets less stiff but more ductile. Its glass-transition temperature is around 109–110 °C, and a study by Kang et al. (2024) found that by about 80 °C, peak strength had already dropped to half its room-temperature value. We wanted to see that effect in a printed resin ourselves.",
+        images: [{ src: "projects/methacrylate/monomer.jpg", caption: "A methacrylate monomer" }],
       },
-      { heading: "Test design", body: "We designed a procedure to test the specimens at multiple temperatures on a universal testing machine (UTM). Placeholder: temperatures and how samples were conditioned." },
-      { heading: "Results", body: "We analyzed the tensile data in Excel to show how the mechanical properties changed with temperature. Placeholder: add the stress-strain curves." },
-      { heading: "Takeaways", body: "We presented the findings in a formal technical presentation. Placeholder: key takeaways." },
+      {
+        heading: "Test design",
+        body: "We modeled dog-bone specimens in CAD, based on a published polymer test (Grimaldo et al., 2022), and printed them in high-temperature resin on a Formlabs Form 3 at the IdeaForge. We ran five groups: three control specimens at room temperature; five cold specimens that sat under dry ice for a few hours; and three each heated to 50, 60 and 80 °C with a heat gun while clamped in the machine. Every specimen was pulled in the universal testing machine at 0.125 mm/s, following the procedure from our recycled PLA lab.",
+        images: [{ src: "projects/methacrylate/dog-bone.jpg", caption: "Dog-bone specimen geometry, after Grimaldo et al. (2022)" }],
+      },
+      {
+        heading: "Results",
+        body: "The control specimens set the baseline: an elastic modulus of 1.04 GPa and an ultimate tensile strength of 53.4 MPa, close to the 49 MPa listed for the resin. The cold specimens (tested at about 15–18 °C) carried similar stress, 49.6 MPa, but broke in a more brittle way. Heat changed everything: the heated groups lost most of their tensile strength and failed under far lower loads.",
+        images: [
+          { src: "projects/methacrylate/control.jpg", caption: "Control group, room temperature" },
+          { src: "projects/methacrylate/low-temp.jpg", caption: "Cold group, about 16.6 °C" },
+          { src: "projects/methacrylate/temp-50.jpg", caption: "Heated to about 50 °C" },
+          { src: "projects/methacrylate/temp-60.jpg", caption: "Heated to about 60 °C" },
+          { src: "projects/methacrylate/temp-80.jpg", caption: "Heated to about 80 °C" },
+        ],
+      },
+      {
+        heading: "What it means",
+        body: "Our results follow the trend in the literature: methacrylate loses mechanical performance as it heats up. The control strength matched the published value well, which gave us confidence in the baseline. The heated modulus values didn't fit expected polymer behavior, and that most likely reflects uneven heating with a heat gun rather than a real gain in stiffness. The takeaway: methacrylate is highly temperature sensitive, so use it with caution anywhere it will see big temperature swings.",
+      },
     ],
   },
 ];

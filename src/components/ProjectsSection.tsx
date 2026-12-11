@@ -9,7 +9,7 @@ import ProjectDetail from "./ProjectDetail";
 function Art({ p, alt, className }: { p: Project; alt?: boolean; className?: string }) {
   const src = alt ? p.hoverImage ?? p.image : p.image;
   if (src) {
-    const fit = (alt ? p.hoverFit : p.imageFit) === "contain" ? "object-contain" : "object-cover";
+    const fit = (alt ? p.hoverFit : (p.tileFit ?? p.imageFit)) === "contain" ? "object-contain" : "object-cover";
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt="" className={`${className} ${fit}`} />;
   }
