@@ -58,7 +58,7 @@ export const projects: Project[] = [
       "A cheaper, longer-lasting fix for a geosciences lab's failing cold plate: swappable Peltier tiles and a machined aluminum block in place of loose metal beads.",
     image: "projects/cold-plate/exploded-labeled.jpg",
     imageFit: "contain",
-    hoverImage: "projects/cold-plate/block.jpg",
+    hoverImage: "projects/cold-plate/thermal-box.jpg", // my thermal simulation, shown in color on hover
     facts: [
       { label: "Course", value: "GEEN 2400: Engineering Projects for the Community" },
       { label: "Team", value: "Five students, working with a CU Boulder geosciences lab" },
