@@ -37,10 +37,15 @@ function TilesLayout({ open }: { open: (p: Project, el: HTMLElement) => void }) 
                 }`}
                 style={{ flexGrow: on ? 1.7 : 1, flexBasis: 0 }}
               >
-                <Art p={p} alt={on} className="absolute inset-0 h-full w-full p-6 opacity-90" />
-                <span className="relative mt-auto flex items-end justify-between gap-4 bg-bg p-5">
-                  <span className="font-display text-[clamp(28px,3.4vw,52px)] leading-[0.9] font-bold uppercase">{p.title}</span>
-                  <span className="shrink-0 text-xs uppercase tracking-[0.2em] opacity-70">{p.kicker}</span>
+                {/* Picture on top, label underneath, so the words never cover the image. */}
+                <span className="relative block min-h-48 flex-1">
+                  <Art p={p} alt={on} className="absolute inset-0 h-full w-full p-5 opacity-90" />
+                </span>
+                <span className="block border-t border-fg px-5 py-4">
+                  <span className="block text-[11px] uppercase tracking-[0.2em] opacity-70">{p.kicker}</span>
+                  <span className="mt-1 block truncate font-display text-[clamp(18px,1.7vw,26px)] leading-[1.05] font-bold uppercase">
+                    {p.title}
+                  </span>
                 </span>
               </button>
             );
