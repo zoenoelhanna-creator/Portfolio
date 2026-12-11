@@ -106,7 +106,7 @@ export default function ProjectDetail({
       </div>
 
       <div className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)]">
-        <p className="mt-10 max-w-2xl text-xl leading-relaxed">{p.summary}</p>
+        <p className="mt-6 text-xl leading-relaxed">{p.summary}</p>
       </div>
 
       <div className="mx-auto mt-14 max-w-[1280px] px-[clamp(20px,5vw,72px)]">
