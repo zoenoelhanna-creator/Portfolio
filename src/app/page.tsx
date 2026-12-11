@@ -1,12 +1,12 @@
 import Deck from "@/components/Deck";
 import WordPanel from "@/components/WordPanel";
 import VortexStreet from "@/components/VortexStreet";
-import Timeline from "@/components/Timeline";
+import ProjectsSection from "@/components/ProjectsSection";
 import { site } from "@/content/site";
 
 // Each scroll inverts the colors and swaps the word; after the last word the page
-// scrolls down into the timeline. Edit words in src/content/site.ts and entries in
-// src/content/timeline.ts.
+// scrolls down into the projects. Edit words in src/content/site.ts and projects in
+// src/content/projects.ts.
 export default function Home() {
   const words = [site.name, ...site.words];
   return (
@@ -14,7 +14,7 @@ export default function Home() {
       labels={words}
       panels={words.map((w, i) => <WordPanel key={w} text={w} heading={i === 0} />)}
       overlay={<VortexStreet />}
-      after={<Timeline />}
+      after={<ProjectsSection />}
     />
   );
 }

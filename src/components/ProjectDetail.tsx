@@ -1,0 +1,132 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { projects, type Project } from "@/content/projects";
+import ProjectArt from "./ProjectArt";
+
+const MS = 750;
+
+/**
+ * Full-screen project page. It opens like a portal: an inverted sheet grows out of
+ * the project you clicked to fill the screen, and shrinks back into it on close.
+ */
+export default function ProjectDetail({
+  project: p,
+  from,
+  onClose,
+}: {
+  project: Project;
+  from: DOMRect;
+  onClose: () => void;
+}) {
+  const [phase, setPhase] = useState<"start" | "open" | "closing">("start");
+  const scroller = useRef<HTMLDivElement>(null);
+  const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setPhase("open")));
+    scroller.current?.focus();
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  const close = () => {
+    setPhase("closing");
+    setTimeout(onClose, reduce ? 0 : MS);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // Shrinks back to wherever the project now sits on the page.
+  const target =
+    phase === "closing"
+      ? document.querySelector(`[data-project="${p.slug}"]`)?.getBoundingClientRect() ?? from
+      : from;
+  const inset = (r: DOMRect) =>
+    `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px)`;
+  const clip = phase === "open" ? "inset(0px 0px 0px 0px)" : inset(target);
+
+  const i = projects.findIndex((x) => x.slug === p.slug);
+  const next = projects[(i + 1) % projects.length];
+
+  return createPortal(
+    <div
+      ref={scroller}
+      tabIndex={-1}
+      data-own-scroll
+      role="dialog"
+      aria-modal="true"
+      aria-label={p.title}
+      className="tone-dark fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-bg font-sans text-fg outline-none"
+      style={{
+        clipPath: clip,
+        transition: reduce ? "none" : `clip-path ${MS}ms cubic-bezier(0.77, 0, 0.18, 1)`,
+        touchAction: "pan-y",
+      }}
+    >
+      <button
+        onClick={close}
+        className="fixed top-5 left-[clamp(20px,5vw,72px)] z-10 text-sm text-white mix-blend-difference hover:underline"
+      >
+        ← Back
+      </button>
+
+      <header className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-28">
+        <p className="text-xs uppercase tracking-[0.25em] opacity-70">
+          {p.kicker} · {p.year}
+        </p>
+        <h1 className="mt-4 font-display text-[clamp(56px,11vw,180px)] leading-[0.85] font-bold uppercase">{p.title}</h1>
+        <p className="mt-8 max-w-2xl text-xl leading-relaxed">{p.summary}</p>
+      </header>
+
+      <div className="mx-auto mt-14 max-w-[1280px] px-[clamp(20px,5vw,72px)]">
+        <div className="tone-light grid aspect-[16/8] place-items-stretch overflow-hidden bg-bg text-fg">
+          {p.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={p.image} alt="" className="h-full w-full object-cover grayscale" />
+          ) : (
+            <ProjectArt slug={p.slug} className="h-full w-full p-10" />
+          )}
+        </div>
+        <dl className="mt-10 grid gap-6 border-y border-fg py-6 sm:grid-cols-3">
+          {p.facts.map((f) => (
+            <div key={f.label}>
+              <dt className="text-xs uppercase tracking-[0.2em] opacity-60">{f.label}</dt>
+              <dd className="mt-1">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <article className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] py-16">
+        {p.sections.map((s, k) => (
+          <section key={s.heading} className="grid gap-4 border-b border-fg/30 py-10 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-16">
+            <h2 className="font-display text-3xl font-bold uppercase">
+              <span className="mr-3 font-mono text-sm font-normal opacity-60">{String(k + 1).padStart(2, "0")}</span>
+              {s.heading}
+            </h2>
+            <p className="max-w-2xl text-lg leading-relaxed opacity-90">{s.body}</p>
+          </section>
+        ))}
+      </article>
+
+      <footer className="mx-auto flex max-w-[1280px] flex-wrap items-end justify-between gap-6 px-[clamp(20px,5vw,72px)] pb-20">
+        <button onClick={close} className="text-sm hover:underline">
+          ← Back to projects
+        </button>
+        <a href={`#${next.slug}`} className="text-right">
+          <span className="block text-xs uppercase tracking-[0.2em] opacity-60">Next project</span>
+          <span className="font-display text-[clamp(32px,5vw,72px)] leading-none font-bold uppercase hover:underline">
+            {next.title} →
+          </span>
+        </a>
+      </footer>
+    </div>,
+    document.body,
+  );
+}
+

@@ -9,10 +9,14 @@ export const DeckContext = createContext({ index: 0, moving: false, drain: 0 });
 // Where each new sheet comes in from, in order. Edges are a clean straight cut.
 const FROM = ["bottom", "right", "top", "left"] as const;
 const SHEET_PER_PX = 1 / 450; // how far one pixel of scrolling pushes a sheet
-const FOLLOW = 0.18; // how quickly things catch up with your scrolling (per frame)
-const SETTLE = 0.12; // gentler easing when a sheet settles on its own
+const FOLLOW = 0.18; // how quickly the page scroll catches up with your scrolling (per frame)
+// Sheets move on a critically damped spring, so they never jump: velocity carries
+// over smoothly from your scrolling into the settle. Stiffer while you scroll,
+// softer when a sheet glides the rest of the way on its own.
+const TRACK = 16; // spring stiffness (rad/s) while scrolling
+const SETTLE = 5.5; // spring stiffness (rad/s) while gliding to rest
 const SNAP_DELAY = 120; // ms of no input before a part-moved sheet settles
-const COMMIT = 0.05; // any deliberate push this far (in your scroll direction) completes the sheet
+const COMMIT = 0.15; // pushed this far (in your scroll direction), the sheet glides on; less eases back
 const DRAIN_PX = 0.55; // full gravity after scrolling this fraction of the screen height
 
 /**
@@ -21,6 +25,9 @@ const DRAIN_PX = 0.55; // full gravity after scrolling this fraction of the scre
  * when you stop, it settles. Past the last sheet the page scrolls down normally
  * into `after` (the timeline). `overlay` is drawn above everything (the flow).
  */
+// A layer that scrolls by itself (an open project page) takes over all input.
+const ownScroll = () => typeof document !== "undefined" && !!document.querySelector("[data-own-scroll]");
+
 export default function Deck({
   panels,
   labels,
@@ -45,7 +52,8 @@ export default function Deck({
   const lastDir = useRef(1);
   const idleTimer = useRef(0);
   const raf = useRef(0);
-  const ease = useRef(FOLLOW);
+  const omega = useRef(TRACK);
+  const vel = useRef(0);
   const afterRef = useRef<HTMLDivElement>(null);
 
   const clamp = useCallback((p: number) => Math.max(0, Math.min(last, p)), [last]);
@@ -54,9 +62,24 @@ export default function Deck({
   // Glide the rendered values toward their goals every frame until they arrive.
   const run = useCallback(() => {
     if (raf.current) return;
-    const tick = () => {
-      const d = goal.current - posRef.current;
-      const p = Math.abs(d) < 0.001 ? goal.current : posRef.current + d * ease.current;
+    let lastT = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - lastT) / 1000));
+      lastT = now;
+      let p = posRef.current;
+      let v = vel.current;
+      const w = omega.current;
+      for (let i = 0; i < 4; i++) {
+        const h = dt / 4;
+        v += (w * w * (goal.current - p) - 2 * w * v) * h;
+        p += v * h;
+      }
+      p = clamp(p);
+      if (Math.abs(goal.current - p) < 0.0005 && Math.abs(v) < 0.002) {
+        p = goal.current;
+        v = 0;
+      }
+      vel.current = v;
       const ds = scrollGoal.current - scrollRef.current;
       const sc = Math.abs(ds) < 0.5 ? scrollGoal.current : scrollRef.current + ds * FOLLOW;
       posRef.current = p;
@@ -67,12 +90,12 @@ export default function Deck({
       raf.current = done ? 0 : requestAnimationFrame(tick);
     };
     raf.current = requestAnimationFrame(tick);
-  }, []);
+  }, [clamp]);
 
   const goTo = useCallback(
     (p: number) => {
       gestureStart.current = null;
-      ease.current = SETTLE;
+      omega.current = SETTLE;
       scrollGoal.current = 0;
       goal.current = clamp(Math.round(p));
       run();
@@ -99,7 +122,7 @@ export default function Deck({
     const frac = g - base;
     if (frac === 0) return;
     const forward = lastDir.current > 0 ? frac > COMMIT : frac > 1 - COMMIT;
-    ease.current = SETTLE;
+    omega.current = SETTLE;
     goal.current = clamp(forward ? base + 1 : base);
     run();
   }, [run, clamp]);
@@ -118,7 +141,7 @@ export default function Deck({
         gestureScrolls.current = scrollGoal.current > 0;
       }
       lastDir.current = Math.sign(deltaPx);
-      ease.current = FOLLOW;
+      omega.current = TRACK;
       const from = gestureStart.current;
       // On the last sheet (reached in an earlier gesture), scrolling moves the page itself.
       // A gesture that started on the scrolled page stays there, even when it reaches the top.
@@ -143,6 +166,7 @@ export default function Deck({
     let prevAbs = 0, prevSign = 0, lastT = 0, startT = 0;
     let sawFade = false, rises = 0, low = Infinity;
     const onWheel = (e: WheelEvent) => {
+      if (ownScroll()) return;
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1;
       const delta = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * unit;
@@ -182,11 +206,13 @@ export default function Deck({
   useEffect(() => {
     let lx = 0, ly = 0;
     const onStart = (e: TouchEvent) => {
+      if (ownScroll()) return;
       finishGesture(); // every new swipe is its own step
       lx = e.touches[0].clientX;
       ly = e.touches[0].clientY;
     };
     const onMove = (e: TouchEvent) => {
+      if (ownScroll()) return;
       const t = e.touches[0];
       const dx = lx - t.clientX, dy = ly - t.clientY;
       lx = t.clientX;
@@ -205,6 +231,7 @@ export default function Deck({
   // Keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (ownScroll()) return;
       const here = Math.round(goal.current);
       const fwd = ["ArrowRight", "ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey);
       const back = ["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey);
