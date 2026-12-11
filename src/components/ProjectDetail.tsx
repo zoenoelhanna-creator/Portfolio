@@ -157,7 +157,7 @@ export default function ProjectDetail({
                 <div className={`mt-8 grid gap-4 ${s.images.length > 1 ? "sm:grid-cols-2" : ""}`}>
                   {s.images.map((g) => (
                     <figure key={g.src} className="group">
-                      <div className="tone-light overflow-hidden bg-bg">
+                      <a href={g.src} target="_blank" rel="noopener" className="tone-light block cursor-zoom-in overflow-hidden bg-bg">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={g.src}
@@ -167,7 +167,7 @@ export default function ProjectDetail({
                             s.images!.length > 1 ? "aspect-[4/3]" : "max-h-[70vh]"
                           }`}
                         />
-                      </div>
+                      </a>
                       <figcaption className="mt-2 text-sm opacity-70">{g.caption}</figcaption>
                     </figure>
                   ))}

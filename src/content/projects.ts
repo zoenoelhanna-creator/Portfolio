@@ -134,7 +134,7 @@ export const projects: Project[] = [
     slug: "moka-pot",
     title: "Moka Pot, Reverse Engineered",
     kicker: "CAD",
-    year: "",
+    year: "Spring 2026",
     summary:
       "A stovetop moka pot rebuilt part by part in SolidWorks: ten parts, mated into a working assembly and documented in detailed engineering drawings.",
     image: "projects/moka-pot/render.jpg",
@@ -142,6 +142,7 @@ export const projects: Project[] = [
     hoverImage: "projects/moka-pot/exploded.jpg",
     hoverFit: "contain",
     facts: [
+      { label: "Course", value: "MCEN 1025: Computer-Aided Design and Fabrication" },
       { label: "Tools", value: "SolidWorks (CSWA certified), calipers" },
       { label: "Parts", value: "10: base, trough, gasket, filter, upper pot, safety valve, lid, lid pin, handle, lid cap" },
       { label: "Deliverables", value: "Fully mated dynamic assembly, detailed engineering drawings" },
@@ -166,7 +167,7 @@ export const projects: Project[] = [
         heading: "The hardest drawing",
         body: "The upper pot's drawing was just as demanding. Its strange, highly specific geometry needed an awkward tilted section view and several detail views, and fitting in the threads and the many wall thicknesses without overlapping dimensions took care. Throughout, I checked that each view was fully defined: neither under- nor over-dimensioned.",
         images: [
-          { src: "projects/moka-pot/drawing-sheet.jpg", caption: "The full drawing sheet for the upper pot" },
+          { src: "projects/moka-pot/drawing-sheet.jpg", caption: "The full drawing sheet for the upper pot (click to open it full size)" },
           { src: "projects/moka-pot/drawing-section.jpg", caption: "Section E-E" },
           { src: "projects/moka-pot/drawing-detail.jpg", caption: "Detail J at 2:1, with the tilted geometry" },
           { src: "projects/moka-pot/drawing-front.jpg", caption: "Front view dimensions" },
