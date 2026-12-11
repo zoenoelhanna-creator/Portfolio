@@ -56,7 +56,7 @@ export const projects: Project[] = [
     year: "Fall 2026",
     summary:
       "A cheaper, longer-lasting fix for a geosciences lab's failing cold plate: swappable Peltier tiles and a machined aluminum block in place of loose metal beads.",
-    image: "projects/cold-plate/cover.png",
+    image: "projects/cold-plate/exploded-labeled.jpg",
     imageFit: "contain",
     hoverImage: "projects/cold-plate/block.jpg",
     facts: [
@@ -103,7 +103,7 @@ export const projects: Project[] = [
     ],
     gallery: [
       { src: "projects/cold-plate/installed.jpg", caption: "Installed and running at −20 °C" },
-      { src: "projects/cold-plate/exploded.jpg", caption: "Exploded CAD of the aluminum block and insulating box" },
+      { src: "projects/cold-plate/cover.png", caption: "The full system: Peltier tiles, aluminum block and insulating box" },
       { src: "projects/cold-plate/fit-prints.jpg", caption: "3D-printed slot sizes for test-fitting real GC columns" },
       { src: "projects/cold-plate/assembled.jpg", caption: "All parts slotted together" },
       { src: "projects/cold-plate/thermal-bare.jpg", caption: "Thermal study, bare aluminum at −20 °C: too much spread" },
