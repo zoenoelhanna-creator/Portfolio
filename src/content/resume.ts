@@ -1,11 +1,11 @@
 // ✏️ Edit this file to change the Resume section. Merged from your resume versions.
-// To turn on the download button, put a PDF at public/resume.pdf and set pdf: "/resume.pdf".
-// (Your current PDFs include your phone number; consider a web copy without it.)
+// To turn on the download button, put a PDF at public/resume.pdf and set pdf: "resume.pdf".
+// public/resume.pdf is a web copy of the Career Fair version without the phone number.
 
 export type ResumeItem = { when: string; what: string; where: string; bullets: string[] };
 
 export const resume = {
-  pdf: "",
+  pdf: "resume.pdf",
   education: {
     school: "University of Colorado Boulder",
     degree: "B.S. Integrated Design Engineering, Emphasis in Mechanical Engineering",
@@ -31,7 +31,7 @@ export const resume = {
       bullets: [
         "High-fidelity unsteady simulations of turbulent combustion with PeleLMeX: finite-rate chemistry, adaptive mesh refinement and embedded boundaries through AMReX",
         "GPU-accelerated runs on the NCSA Delta supercomputer, with Slurm job scheduling in Linux",
-        "Reduced-domain flameholder and \"flame-in-a-box\" studies that cut per-run cost while keeping turbulence-flame interactions intact",
+        "Reduced-domain flameholder studies that cut per-run cost while keeping turbulence-flame interactions intact",
         "Python post-processing and flow visualization, presented weekly to the faculty research team",
       ],
     },

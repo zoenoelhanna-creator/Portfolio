@@ -42,7 +42,7 @@ export default function ResumeSection() {
         <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <h2 className="font-display text-[clamp(48px,8vw,120px)] leading-[0.85] font-bold uppercase">Resume</h2>
           {resume.pdf ? (
-            <a href={resume.pdf} download className="border border-fg px-5 py-3 text-sm uppercase tracking-[0.2em] hover:bg-fg hover:text-bg">
+            <a href={resume.pdf} download="Zoe_Hanna_Resume.pdf" className="border border-fg px-5 py-3 text-sm uppercase tracking-[0.2em] hover:bg-fg hover:text-bg">
               Download PDF ↓
             </a>
           ) : (

@@ -32,7 +32,7 @@ export const projects: Project[] = [
     sections: [
       {
         heading: "The question",
-        body: "Simulating turbulent flames at high fidelity is expensive, and parametric studies need many runs. I investigate practically relevant flameholder geometries with reduced domain sizes, including \"flame-in-a-box\" setups with a smaller spanwise dimension, to see how much the domain can shrink before turbulence-flame interactions change.",
+        body: "Simulating turbulent flames at high fidelity is expensive, and parametric studies need many runs. I investigate practically relevant flameholder geometries with reduced domain sizes, including a smaller spanwise dimension, to see how much the domain can shrink before turbulence-flame interactions change.",
       },
       {
         heading: "Approach",
