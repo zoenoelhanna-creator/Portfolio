@@ -102,12 +102,15 @@ export const projects: Project[] = [
       },
     ],
     gallery: [
-      { src: "projects/cold-plate/installed.jpg", caption: "Installed and running at −20 °C" },
+      { src: "projects/cold-plate/running-frost.jpg", caption: "Fully assembled and running in the lab; the frost on the block shows it's working" },
+      { src: "projects/cold-plate/thermal-camera.jpg", caption: "A thermal camera catching the block as it gets cold" },
       { src: "projects/cold-plate/cover.png", caption: "The full system: Peltier tiles, aluminum block and insulating box" },
       { src: "projects/cold-plate/fit-prints.jpg", caption: "3D-printed slot sizes for test-fitting real GC columns" },
       { src: "projects/cold-plate/assembled.jpg", caption: "All parts slotted together" },
       { src: "projects/cold-plate/thermal-bare.jpg", caption: "Thermal study, bare aluminum at −20 °C: too much spread" },
       { src: "projects/cold-plate/thermal-box.jpg", caption: "With the insulating box: within the 3 °C requirement" },
+      { src: "projects/cold-plate/lab-setup.jpg", caption: "In the lab's setup, with my electronics plate on the rail behind it" },
+      { src: "projects/cold-plate/insulated.jpg", caption: "With the insulating box in place" },
       {
         src: "projects/cold-plate/team.jpg",
         caption: "Our team at the Engineering Projects Design Exposition 2026, where we won Best Engineering Project for the Community",
