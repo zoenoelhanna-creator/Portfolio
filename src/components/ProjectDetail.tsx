@@ -91,7 +91,7 @@ export default function ProjectDetail({
         <div className="tone-light grid aspect-[16/8] place-items-stretch overflow-hidden bg-bg text-fg">
           {p.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.image} alt="" className="h-full w-full object-cover grayscale" />
+            <img src={p.image} alt="" className={`h-full w-full grayscale ${p.imageFit === "contain" ? "object-contain p-8" : "object-cover"}`} />
           ) : (
             <ProjectArt slug={p.slug} className="h-full w-full p-10" />
           )}
@@ -116,6 +116,24 @@ export default function ProjectDetail({
             <p className="max-w-2xl text-lg leading-relaxed opacity-90">{s.body}</p>
           </section>
         ))}
+        {p.gallery && (
+          <div className="mt-16 grid gap-6 md:grid-cols-2">
+            {p.gallery.map((g) => (
+              <figure key={g.src} className="group">
+                <div className="tone-light overflow-hidden bg-bg">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={g.src}
+                    alt={g.caption}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full object-contain grayscale transition-[filter] duration-500 group-hover:grayscale-0"
+                  />
+                </div>
+                <figcaption className="mt-2 text-sm opacity-70">{g.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
       </article>
 
       <footer className="mx-auto flex max-w-[1280px] flex-wrap items-end justify-between gap-6 px-[clamp(20px,5vw,72px)] pb-20">

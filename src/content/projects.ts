@@ -14,6 +14,8 @@ export type Project = {
   // Optional real images (put files in /public/projects). Until then, drawn art is used.
   image?: string;
   hoverImage?: string;
+  imageFit?: "contain"; // show the whole main image (for drawings) instead of cropping
+  gallery?: { src: string; caption: string }[]; // figures shown on the project page
 };
 
 export const projects: Project[] = [
@@ -49,18 +51,54 @@ export const projects: Project[] = [
     slug: "cold-plate",
     title: "Cold Plate Design",
     kicker: "Thermal design",
-    year: "2026",
-    summary: "A liquid cold plate, taken from requirements through design, analysis and testing.",
+    year: "Fall 2026",
+    summary:
+      "A cheaper, longer-lasting fix for a geosciences lab's failing cold plate: swappable Peltier tiles and a machined aluminum block in place of loose metal beads.",
+    image: "projects/cold-plate/cover.png",
+    imageFit: "contain",
+    hoverImage: "projects/cold-plate/block.jpg",
     facts: [
-      { label: "Role", value: "Placeholder" },
-      { label: "Tools", value: "Placeholder: SolidWorks, thermal FEA, test equipment" },
-      { label: "Documentation", value: "Placeholder: reports, drawings, test data" },
+      { label: "Course", value: "GEEN 2400: Engineering Projects for the Community" },
+      { label: "Team", value: "Five students, working with a CU Boulder geosciences lab" },
+      { label: "Tools", value: "SolidWorks (CAD, thermal simulation), manual and CNC milling, calipers" },
+      { label: "Range", value: "−20 °C to 80 °C, column held within 3 °C" },
+      { label: "Cost", value: "$179.87, against a $350 budget" },
+      { label: "Tile swap", value: "24 minutes, done by the lab itself" },
     ],
     sections: [
-      { heading: "Requirements", body: "Placeholder. Heat load, size, flow rate, pressure drop and other constraints." },
-      { heading: "Design iterations", body: "Placeholder. Channel layouts you tried and why each changed." },
-      { heading: "Analysis and testing", body: "Placeholder. Simulation results and how they compared with measurements." },
-      { heading: "Outcome", body: "Placeholder. The final design and what it achieved." },
+      {
+        heading: "The problem",
+        body: "The lab's carbon isotope isolation uses a cold plate that must reach −20 °C and 80 °C. Plates rated for that range cost over $1,000, so the lab used a $350 plate that burned out twice a year. Thermal imaging showed why: its two Peltier tiles were rated to 75 °C, five degrees short. The gas chromatograph (GC) column also sat in a box of loose metal beads, which was messy and a slipping hazard.",
+      },
+      {
+        heading: "Constraints",
+        body: "Reach −20 °C within 45 minutes, survive 80 °C for weeks, keep the four-foot column within 3 °C, and cost less than the $350 plate. No moving parts (\"every moving part is a failure point\"), and anyone without special training should be able to do a replacement in an afternoon.",
+      },
+      {
+        heading: "Design iterations",
+        body: "We pretotyped a compact coil, a coiling jig, a bead basket, a modular plate with a hatch and a dual hot/cold system. The winner replaced the beads entirely: a two-piece 6061 aluminum block whose slot clamps the coiled column. We 3D printed the slot at several sizes and test-fit real columns to dial in tolerances before cutting metal. For the tiles, Wago lever clips on a rail-mounted plate let new tiles plug in instead of being soldered.",
+      },
+      {
+        heading: "Manufacturing",
+        body: "The blocks were milled from solid aluminum with manual and CNC work. When a 1/8 inch end mill couldn't reach part of the tile-side geometry, we made a small DFM change: we split off a U-shaped piece so a 3/8 inch end mill could cut the slot, then reattached it with M4 screws and thermal paste. Holes were tapped to M5 and M4.",
+      },
+      {
+        heading: "Testing",
+        body: "Caliper checks against the drawings found two dimensions out of tolerance, which were re-milled, and a fit test showed the halves were too tight to separate, so they were remachined. A SolidWorks thermal study showed the bare aluminum missed the 3 °C requirement, and adding the PA12 insulating box brought it within range at both −20 °C and 80 °C. In the lab the assembly ran at −20 °C, and the lab swapped the tiles using our procedure in 24 minutes.",
+      },
+      {
+        heading: "Outcome",
+        body: "The system cost $179.87, well under the $350 budget, and the only recurring cost is about $12 a year in tiles instead of two new plates. Next steps from the lab's feedback: tighten up the procedure documents, widen the column tolerances for hand-bent coils, find a new support for the box, and follow up for six months.",
+      },
+    ],
+    gallery: [
+      { src: "projects/cold-plate/installed.jpg", caption: "Installed and running at −20 °C" },
+      { src: "projects/cold-plate/exploded.jpg", caption: "Exploded CAD of the aluminum block and insulating box" },
+      { src: "projects/cold-plate/fit-prints.jpg", caption: "3D-printed slot sizes for test-fitting real GC columns" },
+      { src: "projects/cold-plate/assembled.jpg", caption: "All parts slotted together" },
+      { src: "projects/cold-plate/thermal-bare.jpg", caption: "Thermal study, bare aluminum at −20 °C: too much spread" },
+      { src: "projects/cold-plate/thermal-box.jpg", caption: "With the insulating box: within the 3 °C requirement" },
+      { src: "projects/cold-plate/wago-plate.jpg", caption: "Wago clip plate, so new tiles plug in without soldering" },
     ],
   },
   {

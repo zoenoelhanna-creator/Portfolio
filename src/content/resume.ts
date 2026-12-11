@@ -38,10 +38,14 @@ export const resume = {
   ] as ResumeItem[],
   projects: [
     {
-      when: "2026",
-      what: "Cold Plate Design",
-      where: "Thermal design",
-      bullets: ["Placeholder: add a few lines once your write-up is ready."],
+      when: "Fall 2026",
+      what: "Cold Plate Redesign",
+      where: "GEEN 2400: Engineering Projects for the Community",
+      bullets: [
+        "Team redesign of a geosciences lab's failing −20 °C to 80 °C cold plate: swappable Peltier tiles on Wago clips and a two-piece 6061 aluminum block replacing loose conduction beads",
+        "Tolerance-tested 3D-printed fits, then manual and CNC milled; a SolidWorks thermal study confirmed the insulated block held the column within 3 °C",
+        "Delivered for $179.87 against a $350 budget; the lab swapped tiles with our procedure in 24 minutes",
+      ],
     },
     {
       when: "",

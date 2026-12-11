@@ -8,8 +8,9 @@ import ProjectDetail from "./ProjectDetail";
 function Art({ p, alt, className }: { p: Project; alt?: boolean; className?: string }) {
   const src = alt ? p.hoverImage ?? p.image : p.image;
   if (src) {
+    const fit = !alt && p.imageFit === "contain" ? "object-contain" : "object-cover";
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" className={`${className} object-cover grayscale`} />;
+    return <img src={src} alt="" className={`${className} ${fit} grayscale`} />;
   }
   return <ProjectArt slug={p.slug} alt={alt} className={className} />;
 }
