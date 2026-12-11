@@ -79,7 +79,25 @@ export default function ProjectDetail({
         ← Back
       </button>
 
-      <header className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-28">
+      {/* The main picture comes first and always fits the first screen, uncropped. */}
+      <div className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-16">
+        <div className="tone-light overflow-hidden bg-bg text-fg">
+          {p.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={p.image}
+              alt=""
+              className={`mx-auto block w-full grayscale ${
+                p.imageFit === "contain" ? "max-h-[calc(100dvh-7rem)] object-contain p-6" : "aspect-[16/8] max-h-[calc(100dvh-7rem)] object-cover"
+              }`}
+            />
+          ) : (
+            <ProjectArt slug={p.slug} className="aspect-[16/8] max-h-[calc(100dvh-7rem)] w-full p-10" />
+          )}
+        </div>
+      </div>
+
+      <header className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-16">
         <p className="text-xs uppercase tracking-[0.25em] opacity-70">
           {p.kicker}{p.year && ` · ${p.year}`}
         </p>
@@ -88,14 +106,6 @@ export default function ProjectDetail({
       </header>
 
       <div className="mx-auto mt-14 max-w-[1280px] px-[clamp(20px,5vw,72px)]">
-        <div className="tone-light grid aspect-[16/8] place-items-stretch overflow-hidden bg-bg text-fg">
-          {p.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.image} alt="" className={`h-full w-full grayscale ${p.imageFit === "contain" ? "object-contain p-8" : "object-cover"}`} />
-          ) : (
-            <ProjectArt slug={p.slug} className="h-full w-full p-10" />
-          )}
-        </div>
         <dl className="mt-10 grid gap-6 border-y border-fg py-6 sm:grid-cols-3">
           {p.facts.map((f) => (
             <div key={f.label}>
