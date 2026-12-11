@@ -39,7 +39,7 @@ export const resume = {
   projects: [
     {
       when: "Fall 2026",
-      what: "Cold Plate Redesign",
+      what: "Custom Geochemistry Lab Cold Plate",
       where: "GEEN 2400: Engineering Projects for the Community",
       bullets: [
         "Team redesign of a geosciences lab's failing −20 °C to 80 °C cold plate: swappable Peltier tiles and a two-piece 6061 aluminum block replacing loose conduction beads",

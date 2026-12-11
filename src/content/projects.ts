@@ -51,7 +51,7 @@ export const projects: Project[] = [
   },
   {
     slug: "cold-plate",
-    title: "Cold Plate Design",
+    title: "Custom Geochemistry Lab Cold Plate",
     kicker: "Thermal design",
     year: "Fall 2026",
     summary:
