@@ -19,7 +19,7 @@ export default function ToolsMarquee() {
   return (
     <section
       aria-label="Tools I use"
-      className="overflow-hidden pt-[14vh] [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]"
+      className="overflow-hidden pt-24 [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]"
     >
       <div className="marquee flex w-max">
         {row(false)}

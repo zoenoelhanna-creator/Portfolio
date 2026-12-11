@@ -1,5 +1,6 @@
 "use client";
 
+import ToolsMarquee from "@/components/ToolsMarquee";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { projects, type Project } from "@/content/projects";
 import ProjectArt from "./ProjectArt";
@@ -8,7 +9,7 @@ import ProjectDetail from "./ProjectDetail";
 function Art({ p, alt, className }: { p: Project; alt?: boolean; className?: string }) {
   const src = alt ? p.hoverImage ?? p.image : p.image;
   if (src) {
-    const fit = !alt && p.imageFit === "contain" ? "object-contain" : "object-cover";
+    const fit = (alt ? p.hoverFit : p.imageFit) === "contain" ? "object-contain" : "object-cover";
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt="" className={`${className} ${fit}`} />;
   }
@@ -122,12 +123,15 @@ export default function ProjectsSection() {
   }, []);
 
   return (
-    <div data-nav="Projects" className="mx-auto w-full max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-[12vh] pb-24">
+    <div data-nav="Projects">
+      <ToolsMarquee />
+      <div className="mx-auto w-full max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-[8vh] pb-24">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <h2 className="font-display text-[clamp(48px,8vw,120px)] leading-[0.85] font-bold uppercase">Projects</h2>
       </div>
       <TilesLayout open={open} />
       {active && <ProjectDetail key={active.project.slug} project={active.project} from={active.rect} onClose={close} />}
+      </div>
     </div>
   );
 }

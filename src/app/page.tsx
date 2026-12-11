@@ -1,7 +1,6 @@
 import Deck from "@/components/Deck";
 import WordPanel from "@/components/WordPanel";
 import VortexStreet from "@/components/VortexStreet";
-import ToolsMarquee from "@/components/ToolsMarquee";
 import ProjectsSection from "@/components/ProjectsSection";
 import ResumeSection from "@/components/ResumeSection";
 import ContactSection from "@/components/ContactSection";
@@ -19,7 +18,6 @@ export default function Home() {
       overlay={<VortexStreet />}
       after={
         <>
-          <ToolsMarquee />
           <ProjectsSection />
           <ResumeSection />
           <ContactSection />

@@ -15,6 +15,7 @@ export type Project = {
   image?: string;
   hoverImage?: string;
   imageFit?: "contain"; // show the whole main image (for drawings) instead of cropping
+  hoverFit?: "contain"; // show the hover picture whole instead of filling the tile
   gallery?: { src: string; caption: string }[]; // figures shown on the project page
   // Your own part of a team project, featured near the top of its page.
   highlight?: { heading: string; body: string; images: { src: string; caption: string }[] };
@@ -134,17 +135,47 @@ export const projects: Project[] = [
     title: "Moka Pot, Reverse Engineered",
     kicker: "CAD",
     year: "",
-    summary: "Every part of a stovetop moka pot modeled in SolidWorks and mated into a working assembly.",
+    summary:
+      "A stovetop moka pot rebuilt part by part in SolidWorks: ten parts, mated into a working assembly and documented in detailed engineering drawings.",
+    image: "projects/moka-pot/render.jpg",
+    imageFit: "contain",
+    hoverImage: "projects/moka-pot/exploded.jpg",
+    hoverFit: "contain",
     facts: [
       { label: "Tools", value: "SolidWorks (CSWA certified), calipers" },
+      { label: "Parts", value: "10: base, trough, gasket, filter, upper pot, safety valve, lid, lid pin, handle, lid cap" },
       { label: "Deliverables", value: "Fully mated dynamic assembly, detailed engineering drawings" },
-      { label: "Parts", value: "Placeholder: number of parts modeled" },
     ],
     sections: [
-      { heading: "Modeling", body: "I modeled each individual component of the moka pot in SolidWorks. Placeholder: how you measured it and the trickiest geometry." },
-      { heading: "Assembly", body: "The parts are constrained into a fully mated, dynamic assembly that moves the way the real pot does." },
-      { heading: "Drawings", body: "From the assembly I produced multiple detailed engineering drawings, applying precise dimensioning and tolerancing (GD&T)." },
-      { heading: "What I learned", body: "Placeholder." },
+      {
+        heading: "The model",
+        body: "I modeled every component of the pot as its own part: the base, the trough, the gasket, the filter, the upper pot, the safety valve, the lid, the lid pin, the handle and the lid cap. I then mated them into a dynamic assembly that moves the way the real pot does.",
+        images: [{ src: "projects/moka-pot/exploded.jpg", caption: "Exploded view of all ten parts" }],
+      },
+      {
+        heading: "The hardest part",
+        body: "The upper pot took the most work. Its threads had to line up with the lower pot, the spout has complicated geometry, and an intricate flute runs up the center. Building it took so many reference planes, plus careful shelling to get its varying wall thicknesses right.",
+        images: [
+          { src: "projects/moka-pot/upper-planes.jpg", caption: "The upper pot and the many planes it took to build" },
+          { src: "projects/moka-pot/upper-threads.jpg", caption: "Threads that line up with the lower pot" },
+          { src: "projects/moka-pot/upper-spout.jpg", caption: "The spout geometry" },
+          { src: "projects/moka-pot/upper-section.jpg", caption: "Section view showing the center flute and the shelled walls" },
+        ],
+      },
+      {
+        heading: "The hardest drawing",
+        body: "The upper pot's drawing was just as demanding. Its strange, highly specific geometry needed an awkward tilted section view and several detail views, and fitting in the threads and the many wall thicknesses without overlapping dimensions took care. Throughout, I checked that each view was fully defined: neither under- nor over-dimensioned.",
+        images: [
+          { src: "projects/moka-pot/drawing-sheet.jpg", caption: "The full drawing sheet for the upper pot" },
+          { src: "projects/moka-pot/drawing-section.jpg", caption: "Section E-E" },
+          { src: "projects/moka-pot/drawing-detail.jpg", caption: "Detail J at 2:1, with the tilted geometry" },
+          { src: "projects/moka-pot/drawing-front.jpg", caption: "Front view dimensions" },
+        ],
+      },
+      {
+        heading: "What I learned",
+        body: "Some details were hard to match exactly: the rubber parts, the sizing, the threading and the pressure valve. Along the way I got much more comfortable with cut extrudes, lofts and lofted cuts, 3D sketching, threads and shells. And for workflow, I learned to be mindful of planes: keep them organized from the start.",
+      },
     ],
   },
   {
