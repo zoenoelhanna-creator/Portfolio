@@ -17,6 +17,10 @@ const TRACK = 16; // spring stiffness (rad/s) while scrolling
 const SETTLE = 5.5; // spring stiffness (rad/s) while gliding to rest
 const SNAP_DELAY = 120; // ms of no input before a part-moved sheet settles
 const COMMIT = 0.15; // pushed this far (in your scroll direction), the sheet glides on; less eases back
+// After a word changes, new scrolling is ignored for this long, so a hard scroll or a
+// long trackpad glide moves exactly one word instead of blasting through them all.
+const STEP_GAP = 450; // ms
+const SWIPE_GAP = 900; // ms: a fresh trackpad swipe inside one long glide counts only after this
 const DRAIN_PX = 0.55; // full gravity after scrolling this fraction of the screen height
 
 /**
@@ -55,6 +59,8 @@ export default function Deck({
   const omega = useRef(TRACK);
   const vel = useRef(0);
   const afterRef = useRef<HTMLDivElement>(null);
+  const lastStep = useRef(-Infinity); // when the last word change was committed
+  const gestureT = useRef(0); // when the current gesture began
 
   const clamp = useCallback((p: number) => Math.max(0, Math.min(last, p)), [last]);
   const maxScroll = () => afterRef.current?.offsetHeight ?? 0;
@@ -116,6 +122,7 @@ export default function Deck({
   // direction moves on) so the next gesture starts fresh from there.
   const finishGesture = useCallback(() => {
     clearTimeout(idleTimer.current);
+    const from = gestureStart.current;
     gestureStart.current = null;
     const g = goal.current;
     const base = Math.floor(g);
@@ -123,7 +130,9 @@ export default function Deck({
     if (frac === 0) return;
     const forward = lastDir.current > 0 ? frac > COMMIT : frac > 1 - COMMIT;
     omega.current = SETTLE;
+    const before = from ?? Math.round(g);
     goal.current = clamp(forward ? base + 1 : base);
+    if (goal.current !== before) lastStep.current = performance.now();
     run();
   }, [run, clamp]);
 
@@ -137,6 +146,9 @@ export default function Deck({
     (deltaPx: number) => {
       if (deltaPx === 0) return;
       if (gestureStart.current === null) {
+        // Still the tail of the scroll that just changed the word: swallow it.
+        if (performance.now() - lastStep.current < STEP_GAP) return;
+        gestureT.current = performance.now();
         gestureStart.current = Math.round(goal.current);
         gestureScrolls.current = scrollGoal.current > 0;
       }
@@ -185,7 +197,8 @@ export default function Deck({
           low = Math.min(low, a);
         } else if (a > prevAbs + 1.5) rises++;
         // Deltas were fading, then clearly climbed again: that's a fresh swipe.
-        if (now - startT > 90 && (sign !== prevSign || (sawFade && rises >= 2 && a - low > 8))) {
+        const fresh = sign !== prevSign || (sawFade && rises >= 3 && a - low > 20 && a > 24);
+        if (now - startT > 90 && now - gestureT.current > SWIPE_GAP && fresh) {
           finishGesture();
           startT = now;
           sawFade = false;
