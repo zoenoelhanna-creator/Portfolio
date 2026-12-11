@@ -62,14 +62,14 @@ export const projects: Project[] = [
     facts: [
       { label: "Course", value: "GEEN 2400: Engineering Projects for the Community" },
       { label: "Team", value: "Five students, working with a CU Boulder geosciences lab" },
-      { label: "My part", value: "Designed the snap-in electronics mounting plate" },
+      { label: "My part", value: "Brainstorming, prototyping and design; all thermal simulations; the electronics mounting plate" },
       { label: "Tools", value: "SolidWorks (CAD, thermal simulation), manual and CNC milling, calipers" },
       { label: "Cost", value: "$179.87, against a $350 budget" },
       { label: "Award", value: "Best Engineering Project for the Community, Engineering Projects Design Exposition 2026" },
     ],
     highlight: {
-      heading: "My part: the electronics plate",
-      body: "I designed the electronics mounting plate on my own. Before, every tile failure meant cutting out the old Peltier tiles and soldering in new ones. Now the tile wires snap into Wago lever clips on a clear, labeled plate, so the lab can strip a wire, push it in and be done, with no soldering, tools or special training. The plate mounts on the aluminum rail behind the cold plate, which holds it steady so the stiff clips open with one hand, and the printed labels (+T1, T1, +T2, T2) show exactly where each wire goes.",
+      heading: "My part",
+      body: "I was a big part of the brainstorming, prototyping and design work, and I ran all of the thermal simulations, including the SolidWorks studies showing the insulating box keeps the column within 3 °C. One piece I designed entirely on my own was the electronics mounting plate. Before, every tile failure meant cutting out the old Peltier tiles and soldering in new ones. Now the tile wires snap into Wago lever clips on a clear, labeled plate, so the lab can strip a wire, push it in and be done, with no soldering, tools or special training. The plate mounts on the aluminum rail behind the cold plate, which holds it steady so the stiff clips open with one hand, and the printed labels (+T1, T1, +T2, T2) show exactly where each wire goes.",
       images: [
         { src: "projects/cold-plate/zoe-plate.jpg", caption: "Me with the mounting plate" },
         { src: "projects/cold-plate/plate-installed.jpg", caption: "Installed on the rail in the lab, wired to the tiles" },
