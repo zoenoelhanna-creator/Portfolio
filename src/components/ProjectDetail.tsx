@@ -79,8 +79,16 @@ export default function ProjectDetail({
         ← Back
       </button>
 
-      {/* The main picture comes first and always fits the first screen, uncropped. */}
-      <div className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-16">
+      <header className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-24">
+        <p className="text-xs uppercase tracking-[0.25em] opacity-70">
+          {p.kicker}{p.year && ` · ${p.year}`}
+        </p>
+        <h1 className="mt-4 font-display text-[clamp(48px,8vw,140px)] leading-[0.85] font-bold uppercase">{p.title}</h1>
+      </header>
+
+
+      {/* Title first, then the main picture, whole and uncropped (never taller than the screen). */}
+      <div className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-10">
         <div className="tone-light overflow-hidden bg-bg text-fg">
           {p.image ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -97,13 +105,9 @@ export default function ProjectDetail({
         </div>
       </div>
 
-      <header className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-16">
-        <p className="text-xs uppercase tracking-[0.25em] opacity-70">
-          {p.kicker}{p.year && ` · ${p.year}`}
-        </p>
-        <h1 className="mt-4 font-display text-[clamp(56px,11vw,180px)] leading-[0.85] font-bold uppercase">{p.title}</h1>
-        <p className="mt-8 max-w-2xl text-xl leading-relaxed">{p.summary}</p>
-      </header>
+      <div className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)]">
+        <p className="mt-10 max-w-2xl text-xl leading-relaxed">{p.summary}</p>
+      </div>
 
       <div className="mx-auto mt-14 max-w-[1280px] px-[clamp(20px,5vw,72px)]">
         <dl className="mt-10 grid gap-6 border-y border-fg py-6 sm:grid-cols-3">
