@@ -73,6 +73,8 @@ export const projects: Project[] = [
       heading: "My part",
       body: "I was a big part of the brainstorming, prototyping and design work, and I ran all of the thermal simulations, including the SolidWorks studies showing the insulating box keeps the column within 3 °C. One piece I designed entirely on my own was the electronics mounting plate. Before, every tile failure meant cutting out the old Peltier tiles and soldering in new ones. Now the tile wires snap into Wago lever clips on a clear, labeled plate, so the lab can strip a wire, push it in and be done, with no soldering, tools or special training. The plate mounts on the aluminum rail behind the cold plate, which holds it steady so the stiff clips open with one hand, and the printed labels (+T1, T1, +T2, T2) show exactly where each wire goes.",
       images: [
+        { src: "projects/cold-plate/wago-cad.jpg", caption: "My CAD of the mounting plate, with slots for the Wago clips" },
+        { src: "projects/cold-plate/tiles-wired.jpg", caption: "Both Peltier tiles wired into the clips, no soldering" },
         { src: "projects/cold-plate/zoe-plate.jpg", caption: "Me with the mounting plate" },
         { src: "projects/cold-plate/plate-installed.jpg", caption: "Installed on the rail in the lab, wired to the tiles" },
       ],
@@ -94,6 +96,11 @@ export const projects: Project[] = [
         heading: "Design iterations",
         body: "We pretotyped a compact coil, a coiling jig, a bead basket, a modular plate with a hatch and a dual hot/cold system. The winner replaced the beads entirely: a two-piece 6061 aluminum block whose slot clamps the coiled column. We 3D printed the slot at several sizes and test-fit real columns to dial in tolerances before cutting metal. For the tiles, Wago lever clips on a rail-mounted plate let new tiles plug in instead of being soldered.",
         images: [
+          { src: "projects/cold-plate/pre-coil.jpg", caption: "Pretotype: a compact coil" },
+          { src: "projects/cold-plate/pre-coil-jig.jpg", caption: "Pretotype: a printed coiling jig" },
+          { src: "projects/cold-plate/pre-basket.jpg", caption: "Pretotype: a basket to hold the beads" },
+          { src: "projects/cold-plate/pre-plate.jpg", caption: "Pretotype: a modular plate" },
+          { src: "projects/cold-plate/pre-two-side.jpg", caption: "Pretotype: a dual hot and cold system" },
           { src: "projects/cold-plate/fit-prints.jpg", caption: "3D-printed slot sizes for test-fitting real GC columns" },
         ],
       },
@@ -102,6 +109,7 @@ export const projects: Project[] = [
         body: "The blocks were milled from solid aluminum with manual and CNC work. When a 1/8 inch end mill couldn't reach part of the tile-side geometry, we made a small DFM change: we split off a U-shaped piece so a 3/8 inch end mill could cut the slot, then reattached it with M4 screws and thermal paste. Holes were tapped to M5 and M4.",
         images: [
           { src: "projects/cold-plate/assembled.jpg", caption: "The machined parts slotted together" },
+          { src: "projects/cold-plate/tiles-on-block.jpg", caption: "Peltier tiles mounted on the tile-side aluminum" },
         ],
       },
       {
@@ -110,6 +118,8 @@ export const projects: Project[] = [
         images: [
           { src: "projects/cold-plate/thermal-bare.jpg", caption: "My thermal study, bare aluminum at −20 °C: too much spread" },
           { src: "projects/cold-plate/thermal-box.jpg", caption: "With the insulating box: within the 3 °C requirement" },
+          { src: "projects/cold-plate/thermal-hot.jpg", caption: "My thermal study of the hot case at 80 °C, with the insulating box" },
+          { src: "projects/cold-plate/caliper-check.jpg", caption: "Checking machined dimensions against the drawings" },
         ],
       },
       {
