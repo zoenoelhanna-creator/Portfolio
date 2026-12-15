@@ -151,7 +151,9 @@ export default function Deck({
         if (performance.now() - lastStep.current < STEP_GAP) return;
         gestureT.current = performance.now();
         gestureStart.current = Math.round(goal.current);
-        gestureScrolls.current = scrollGoal.current > 0;
+        // Also while the page is still gliding back up: sheets wait until it is all the way home,
+        // so they never move with the page half scrolled (that showed a black gap below them).
+        gestureScrolls.current = scrollGoal.current > 0 || scrollRef.current > 0.5;
       }
       lastDir.current = Math.sign(deltaPx);
       omega.current = TRACK;
@@ -367,7 +369,7 @@ export default function Deck({
               ref={afterRef}
               inert={index !== last}
               className={`relative bg-bg text-fg ${lastTone}`}
-              style={{ visibility: index === last ? undefined : "hidden" }}
+              style={{ visibility: index === last || scroll > 0.5 ? undefined : "hidden" }}
             >
               {after}
             </div>
