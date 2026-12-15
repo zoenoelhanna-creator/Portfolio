@@ -14,6 +14,8 @@ export type Project = {
   // Optional real images (put files in /public/projects). Until then, drawn art is used.
   image?: string;
   hoverImage?: string;
+  video?: string; // a looping clip: the main picture on the page, and what the tile shows on hover
+  videoCaption?: string;
   imageFit?: "contain"; // show the whole main image (for drawings) instead of cropping
   hoverFit?: "contain"; // show the hover picture whole instead of filling the tile
   tileFit?: "contain" | "cover"; // the tile's main picture, when it should differ from imageFit
@@ -29,7 +31,9 @@ export const projects: Project[] = [
     kicker: "Research",
     year: "2025 – now",
     summary:
-      "High-fidelity simulations of turbulent flames, looking for smaller domains that keep the physics but cost far less to run.",
+      "High-fidelity simulations of turbulent flames on a supercomputer, as an undergraduate researcher in a combustion CFD group.",
+    video: "projects/research/temperature-slice.mp4",
+    videoCaption: "Temperature on a slice through one of my PeleLMeX simulations as the flame lights and spreads",
     facts: [
       { label: "Role", value: "Combustion CFD Undergraduate Research Assistant" },
       { label: "Group", value: "Turbulence and Energy Systems Laboratory (TESLa), CU Boulder · PI: Peter Hamlington" },
@@ -37,18 +41,17 @@ export const projects: Project[] = [
     ],
     sections: [
       {
-        heading: "The question",
-        body: "Simulating turbulent flames at high fidelity is expensive, and parametric studies need many runs. I investigate practically relevant flameholder geometries with reduced domain sizes, including a smaller spanwise dimension, to see how much the domain can shrink before turbulence-flame interactions change.",
+        heading: "What I work on",
+        body: "I run simulations of turbulent combustion: how flames behave when the flow around them is chaotic. These are the kinds of flames found behind flameholders in engines and burners, and capturing them accurately takes fine resolution in both space and time.",
       },
       {
-        heading: "Approach",
-        body: "I run unsteady reacting-flow simulations with PeleLMeX, a low-Mach-number solver with finite-rate chemistry, adaptive mesh refinement and embedded boundaries through AMReX. I compile and run them with GPU acceleration on the Delta supercomputer (NCSA, University of Illinois), managing jobs and compute allocation with Slurm.",
+        heading: "The tools",
+        body: "I use PeleLMeX, an open-source low-Mach-number reacting-flow solver with finite-rate chemistry, adaptive mesh refinement and embedded boundaries through AMReX. I compile and run it with GPU acceleration on the Delta supercomputer (NCSA, University of Illinois), managing jobs and compute allocation with Slurm in Linux.",
       },
       {
         heading: "Analysis",
-        body: "I post-process the results with Python tools, make visualizations that characterize the flow structure, and present findings to the faculty research team each week. Placeholder: add figures or videos here.",
+        body: "I post-process the results with Python, make visualizations of the flow and flame structure like the clip above, and present to the faculty research team each week.",
       },
-      { heading: "What's next", body: "Placeholder. Open questions and where the work is heading." },
     ],
   },
   {

@@ -22,10 +22,14 @@ export default function ProjectDetail({
 }) {
   const [phase, setPhase] = useState<"start" | "open" | "closing">("start");
   const scroller = useRef<HTMLDivElement>(null);
-  const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
-    const id = requestAnimationFrame(() => requestAnimationFrame(() => setPhase("open")));
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() => setPhase("open")),
+    );
     scroller.current?.focus();
     return () => cancelAnimationFrame(id);
   }, []);
@@ -47,7 +51,9 @@ export default function ProjectDetail({
   // Shrinks back to wherever the project now sits on the page.
   const target =
     phase === "closing"
-      ? document.querySelector(`[data-project="${p.slug}"]`)?.getBoundingClientRect() ?? from
+      ? (document
+          .querySelector(`[data-project="${p.slug}"]`)
+          ?.getBoundingClientRect() ?? from)
       : from;
   const inset = (r: DOMRect) =>
     `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px)`;
@@ -67,7 +73,9 @@ export default function ProjectDetail({
       className="tone-dark fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-bg font-sans text-fg outline-none"
       style={{
         clipPath: clip,
-        transition: reduce ? "none" : `clip-path ${MS}ms cubic-bezier(0.77, 0, 0.18, 1)`,
+        transition: reduce
+          ? "none"
+          : `clip-path ${MS}ms cubic-bezier(0.77, 0, 0.18, 1)`,
         touchAction: "pan-y",
         pointerEvents: phase === "closing" ? "none" : undefined,
       }}
@@ -81,28 +89,54 @@ export default function ProjectDetail({
 
       <header className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-24">
         <p className="text-xs uppercase tracking-[0.25em] opacity-70">
-          {p.kicker}{p.year && ` · ${p.year}`}
+          {p.kicker}
+          {p.year && ` · ${p.year}`}
         </p>
-        <h1 className="mt-4 font-display text-[clamp(48px,8vw,140px)] leading-[0.85] font-bold uppercase">{p.title}</h1>
+        <h1 className="mt-4 font-display text-[clamp(48px,8vw,140px)] leading-[0.85] font-bold uppercase">
+          {p.title}
+        </h1>
       </header>
-
 
       {/* Title first, then the main picture, whole and uncropped (never taller than the screen). */}
       <div className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-10">
-        <div className="tone-light overflow-hidden bg-bg text-fg">
-          {p.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={p.image}
-              alt=""
-              className={`mx-auto block w-full ${
-                p.imageFit === "contain" ? "max-h-[calc(100dvh-7rem)] object-contain p-6" : "aspect-[16/8] max-h-[calc(100dvh-7rem)] object-cover"
-              }`}
+        {p.video ? (
+          <figure>
+            <video
+              src={p.video}
+              autoPlay
+              loop
+              muted
+              playsInline
+              aria-label={p.videoCaption}
+              className="mx-auto block max-h-[calc(100dvh-9rem)] w-full bg-black object-contain"
             />
-          ) : (
-            <ProjectArt slug={p.slug} className="aspect-[16/8] max-h-[calc(100dvh-7rem)] w-full p-10" />
-          )}
-        </div>
+            {p.videoCaption && (
+              <figcaption className="mt-2 text-sm opacity-70">
+                {p.videoCaption}
+              </figcaption>
+            )}
+          </figure>
+        ) : (
+          <div className="tone-light overflow-hidden bg-bg text-fg">
+            {p.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={p.image}
+                alt=""
+                className={`mx-auto block w-full ${
+                  p.imageFit === "contain"
+                    ? "max-h-[calc(100dvh-7rem)] object-contain p-6"
+                    : "aspect-[16/8] max-h-[calc(100dvh-7rem)] object-cover"
+                }`}
+              />
+            ) : (
+              <ProjectArt
+                slug={p.slug}
+                className="aspect-[16/8] max-h-[calc(100dvh-7rem)] w-full p-10"
+              />
+            )}
+          </div>
+        )}
       </div>
 
       <div className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)]">
@@ -113,7 +147,9 @@ export default function ProjectDetail({
         <dl className="mt-10 grid gap-6 border-y border-fg py-6 sm:grid-cols-3">
           {p.facts.map((f) => (
             <div key={f.label}>
-              <dt className="text-xs uppercase tracking-[0.2em] opacity-60">{f.label}</dt>
+              <dt className="text-xs uppercase tracking-[0.2em] opacity-60">
+                {f.label}
+              </dt>
               <dd className="mt-1">{f.value}</dd>
             </div>
           ))}
@@ -124,8 +160,12 @@ export default function ProjectDetail({
         <section className="tone-light mt-16 bg-bg text-fg">
           <div className="mx-auto grid max-w-[1280px] gap-10 px-[clamp(20px,5vw,72px)] py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:items-center">
             <div>
-              <h2 className="font-display text-[clamp(36px,5vw,72px)] leading-[0.9] font-bold uppercase">{p.highlight.heading}</h2>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed">{p.highlight.body}</p>
+              <h2 className="font-display text-[clamp(36px,5vw,72px)] leading-[0.9] font-bold uppercase">
+                {p.highlight.heading}
+              </h2>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed">
+                {p.highlight.body}
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-4">
               {p.highlight.images.map((g) => (
@@ -136,7 +176,9 @@ export default function ProjectDetail({
                     alt={g.caption}
                     className="aspect-[3/4] w-full object-cover"
                   />
-                  <figcaption className="mt-2 text-sm opacity-70">{g.caption}</figcaption>
+                  <figcaption className="mt-2 text-sm opacity-70">
+                    {g.caption}
+                  </figcaption>
                 </figure>
               ))}
             </div>
@@ -146,29 +188,47 @@ export default function ProjectDetail({
 
       <article className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] py-16">
         {p.sections.map((s, k) => (
-          <section key={s.heading} className="grid gap-4 border-b border-fg/30 py-10 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-16">
+          <section
+            key={s.heading}
+            className="grid gap-4 border-b border-fg/30 py-10 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-16"
+          >
             <h2 className="font-display text-3xl font-bold uppercase">
-              <span className="mr-3 font-mono text-sm font-normal opacity-60">{String(k + 1).padStart(2, "0")}</span>
+              <span className="mr-3 font-mono text-sm font-normal opacity-60">
+                {String(k + 1).padStart(2, "0")}
+              </span>
               {s.heading}
             </h2>
             <div>
-              <p className="max-w-2xl text-lg leading-relaxed opacity-90">{s.body}</p>
+              <p className="max-w-2xl text-lg leading-relaxed opacity-90">
+                {s.body}
+              </p>
               {s.images && (
-                <div className={`mt-8 grid gap-4 ${s.images.length > 1 ? "sm:grid-cols-2" : ""}`}>
+                <div
+                  className={`mt-8 grid gap-4 ${s.images.length > 1 ? "sm:grid-cols-2" : ""}`}
+                >
                   {s.images.map((g) => (
                     <figure key={g.src} className="group">
-                      <a href={g.src} target="_blank" rel="noopener" className="tone-light block cursor-zoom-in overflow-hidden bg-bg">
+                      <a
+                        href={g.src}
+                        target="_blank"
+                        rel="noopener"
+                        className="tone-light block cursor-zoom-in overflow-hidden bg-bg"
+                      >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={g.src}
                           alt={g.caption}
                           loading="lazy"
                           className={`w-full object-contain ${
-                            s.images!.length > 1 ? "aspect-[4/3]" : "max-h-[70vh]"
+                            s.images!.length > 1
+                              ? "aspect-[4/3]"
+                              : "max-h-[70vh]"
                           }`}
                         />
                       </a>
-                      <figcaption className="mt-2 text-sm opacity-70">{g.caption}</figcaption>
+                      <figcaption className="mt-2 text-sm opacity-70">
+                        {g.caption}
+                      </figcaption>
                     </figure>
                   ))}
                 </div>
@@ -189,7 +249,9 @@ export default function ProjectDetail({
                     className="aspect-[4/3] w-full object-contain"
                   />
                 </div>
-                <figcaption className="mt-2 text-sm opacity-70">{g.caption}</figcaption>
+                <figcaption className="mt-2 text-sm opacity-70">
+                  {g.caption}
+                </figcaption>
               </figure>
             ))}
           </div>
@@ -201,7 +263,9 @@ export default function ProjectDetail({
           ← Back to projects
         </button>
         <a href={`#${next.slug}`} className="text-right">
-          <span className="block text-xs uppercase tracking-[0.2em] opacity-60">Next project</span>
+          <span className="block text-xs uppercase tracking-[0.2em] opacity-60">
+            Next project
+          </span>
           <span className="font-display text-[clamp(32px,5vw,72px)] leading-none font-bold uppercase hover:underline">
             {next.title} →
           </span>
@@ -211,4 +275,3 @@ export default function ProjectDetail({
     document.body,
   );
 }
-

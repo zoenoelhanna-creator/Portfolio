@@ -31,7 +31,7 @@ export const resume = {
       bullets: [
         "High-fidelity unsteady simulations of turbulent combustion with PeleLMeX: finite-rate chemistry, adaptive mesh refinement and embedded boundaries through AMReX",
         "GPU-accelerated runs on the NCSA Delta supercomputer, with Slurm job scheduling in Linux",
-        "Reduced-domain flameholder studies that cut per-run cost while keeping turbulence-flame interactions intact",
+        "Simulations of turbulent flames in practical flameholder geometries",
         "Python post-processing and flow visualization, presented weekly to the faculty research team",
       ],
     },
