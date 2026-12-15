@@ -99,7 +99,14 @@ export default function ProjectDetail({
 
       {/* Title first, then the main picture, whole and uncropped (never taller than the screen). */}
       <div className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-10">
-        {p.video ? (
+        {p.heroImages ? (
+          <div className="grid grid-cols-2 gap-3">
+            {p.heroImages.map((src) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={src} src={src} alt="" className="block max-h-[calc(100dvh-7rem)] w-full object-cover" />
+            ))}
+          </div>
+        ) : p.video ? (
           <figure>
             <video
               src={p.video}

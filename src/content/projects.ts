@@ -21,6 +21,7 @@ export type Project = {
   hoverImage?: string;
   video?: string; // a looping clip: the main picture on the page, and what the tile shows on hover
   videoCaption?: string;
+  heroImages?: string[]; // two or more pictures shown side by side at the top of the page instead of image
   imageFit?: "contain"; // show the whole main image (for drawings) instead of cropping
   hoverFit?: "contain"; // show the hover picture whole instead of filling the tile
   tileFit?: "contain" | "cover"; // the tile's main picture, when it should differ from imageFit
@@ -216,8 +217,8 @@ export const projects: Project[] = [
     image: "projects/methacrylate/heat-gun-test.jpg",
     imageFit: "contain",
     tileFit: "cover",
-    hoverImage: "projects/methacrylate/control.jpg",
-    hoverFit: "contain",
+    hoverImage: "projects/methacrylate/utm-grips.jpg",
+    heroImages: ["projects/methacrylate/heat-gun-test.jpg", "projects/methacrylate/utm-grips.jpg"],
     facts: [
       { label: "Course", value: "MCEN 3024: Materials Science for Engineering" },
       { label: "Team", value: "With a partner" },
