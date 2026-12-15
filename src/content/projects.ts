@@ -1,7 +1,12 @@
 // ✏️ Your projects. Order here is the order on the page; the first is featured.
 // Filled in from your resume; text marked "Placeholder" is waiting for your write-up.
 
-export type ProjectSection = { heading: string; body: string; images?: { src: string; caption: string }[] };
+export type ProjectSection = {
+  heading: string;
+  body: string;
+  images?: { src: string; caption: string }[];
+  videos?: { src: string; caption: string }[]; // looping clips, shown full width
+};
 
 export type Project = {
   slug: string; // used in the link, e.g. #combustion-turbulence
@@ -53,6 +58,12 @@ export const projects: Project[] = [
       {
         heading: "Analysis",
         body: "I post-process the results with Python, make visualizations of the flow and flame structure like the clip above, and present to the faculty research team each week.",
+        videos: [
+          {
+            src: "projects/research/progress-variable.mp4",
+            caption: "Progress variable on the same slice, from a run with adaptive mesh refinement (AMR)",
+          },
+        ],
       },
     ],
   },

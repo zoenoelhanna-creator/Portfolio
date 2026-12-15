@@ -202,6 +202,12 @@ export default function ProjectDetail({
               <p className="max-w-2xl text-lg leading-relaxed opacity-90">
                 {s.body}
               </p>
+              {s.videos?.map((v) => (
+                <figure key={v.src} className="mt-8">
+                  <video src={v.src} autoPlay loop muted playsInline aria-label={v.caption} className="block w-full bg-black" />
+                  <figcaption className="mt-2 text-sm opacity-70">{v.caption}</figcaption>
+                </figure>
+              ))}
               {s.images && (
                 <div
                   className={`mt-8 grid gap-4 ${s.images.length > 1 ? "sm:grid-cols-2" : ""}`}
