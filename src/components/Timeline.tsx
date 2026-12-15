@@ -26,7 +26,7 @@ export default function Timeline() {
         ))}
       </ol>
       <p className="mt-24 text-sm opacity-60">
-        {site.email} · © {site.year} {site.name}
+        © {site.year} {site.name}
       </p>
     </div>
   );

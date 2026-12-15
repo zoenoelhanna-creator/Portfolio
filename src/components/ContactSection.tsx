@@ -12,14 +12,7 @@ export default function ContactSection() {
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!site.formEndpoint) {
-      // No form service yet: hand the message to the visitor's own email app.
-      const f = new FormData(e.currentTarget);
-      const subject = `Portfolio message from ${f.get("name")}`;
-      const body = `${f.get("message")}\n\n${f.get("name")} (${f.get("email")})`;
-      window.location.href = `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      return setState("offline");
-    }
+    if (!site.formEndpoint) return setState("offline");
     setState("sending");
     try {
       const res = await fetch(site.formEndpoint, {
@@ -42,9 +35,6 @@ export default function ContactSection() {
         <div>
           <h2 className="font-display text-[clamp(48px,8vw,120px)] leading-[0.85] font-bold uppercase">Contact</h2>
           <p className="mt-6 max-w-sm text-base opacity-70">Research, projects, or anything fluid. I&apos;ll get back to you.</p>
-          <a href={`mailto:${site.email}`} className="mt-4 inline-block text-base underline underline-offset-4 hover:opacity-70">
-            {site.email}
-          </a>
         </div>
         {state === "sent" ? (
           <p className="self-end font-display text-4xl font-bold uppercase">Thanks, message sent.</p>
@@ -70,7 +60,7 @@ export default function ContactSection() {
               >
                 {state === "sending" ? "Sending…" : "Send →"}
               </button>
-              {state === "offline" && <p className="text-sm opacity-70">Your email app should open with the message ready to send.</p>}
+              {state === "offline" && <p className="text-sm opacity-70">The form isnYour email app should open with the message ready to send.apos;t connected yet. Please try again later.</p>}
               {state === "error" && <p className="text-sm">Something went wrong. Please try again.</p>}
             </div>
           </form>

@@ -6,7 +6,6 @@ export const site = {
   tagline: "Engineering and Research", // used as the page description
   // Words that replace your name, one per scroll.
   words: ["Engineer", "Researcher", "Simulator", "Designer"],
-  email: "zoenoelhanna@gmail.com", // shown on the Contact section; the form falls back to it
   // Where the contact form sends messages, e.g. a Formspree form URL
   // ("https://formspree.io/f/xxxxxx"). Empty = the form opens the visitor's email app
   // with the message filled in, addressed to `email`.
