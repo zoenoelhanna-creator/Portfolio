@@ -32,6 +32,8 @@ export const projects: Project[] = [
     year: "2025 – now",
     summary:
       "High-fidelity simulations of turbulent flames on a supercomputer, as an undergraduate researcher in a combustion CFD group.",
+    image: "projects/research/temperature-slice.jpg", // still for the card; the clip plays on hover
+    imageFit: "contain",
     video: "projects/research/temperature-slice.mp4",
     videoCaption: "Temperature on a slice through one of my PeleLMeX simulations as the flame lights and spreads",
     facts: [
