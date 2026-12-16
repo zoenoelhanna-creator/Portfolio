@@ -76,7 +76,7 @@ export const mokaParts: MokaPart[] = [
     id: "lidPin",
     name: "Lid pin",
     file: "lid-pin.stl.gz",
-    assembled: [0, 0.49, -42.9],
+    assembled: [1.77, 0.49, -44.48], // pin axis on the bracket and lid hinge holes, centered in the hinge
     material: steel,
     description: "The small pin the lid pivots on. It passes through the hinge on the lid and the bracket on the upper pot.",
   },
