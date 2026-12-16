@@ -132,6 +132,21 @@ export default function MokaTour() {
     let t0 = 0;
     let focusId: MokaPartId | undefined;
     let spin = true;
+    // Hovering the part being described turns it see-through, so you can look inside it.
+    const pointer = new THREE.Vector2();
+    let pointerIn = false;
+    let seeThrough = 0; // 0 solid, 1 see-through
+    let hoverOver = false;
+    let lastRay = 0;
+    const ray = new THREE.Raycaster();
+    const onMove = (e: PointerEvent) => {
+      const r = renderer.domElement.getBoundingClientRect();
+      pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      pointerIn = true;
+    };
+    const onLeave = () => (pointerIn = false);
+    renderer.domElement.addEventListener("pointermove", onMove);
+    renderer.domElement.addEventListener("pointerleave", onLeave);
 
     const apply = () => {
       const lidA = ease(now.lid) * LID_OPEN;
@@ -162,7 +177,7 @@ export default function MokaTour() {
         o.matrix.copy(m);
         o.matrixAutoUpdate = false;
         // highlight: the focused part stays solid, the rest fade back
-        const fade = focusId && p.id !== focusId ? mix(1, 0.08, now.focus) : 1;
+        const fade = focusId && p.id !== focusId ? mix(1, 0.08, now.focus) : focusId ? mix(1, 0.3, seeThrough) : 1;
         p.materials.forEach((mat) => {
           mat.opacity = fade;
           const see = fade < 0.99;
@@ -245,6 +260,22 @@ export default function MokaTour() {
         }
         if (parts.length) apply();
       }
+      {
+        const fp = focusId && now.focus > 0.9 && pointerIn ? parts.find((x) => x.id === focusId) : undefined;
+        if (!fp) hoverOver = false;
+        else if (nowMs - lastRay > 90) {
+          // check a few times a second: the parts have many triangles
+          lastRay = nowMs;
+          ray.setFromCamera(pointer, camera);
+          hoverOver = ray.intersectObjects(fp.object.children.filter((c) => (c as THREE.Mesh).isMesh), false).length > 0;
+        }
+        const goal = hoverOver ? 1 : 0;
+        if (Math.abs(seeThrough - goal) > 0.001) {
+          seeThrough += (goal - seeThrough) * (1 - Math.exp(-dt * 10));
+          if (Math.abs(seeThrough - goal) < 0.01) seeThrough = goal;
+          if (parts.length) apply();
+        }
+      }
       // Frame the pot: aim higher and pull back as it explodes, so every part stays in view.
       aim.set(0, mix(H * (0.5 + 0.12 * now.lid), exCenter, now.explode), 0);
       let want = 500 * mix(1, exScale, now.explode);
@@ -284,6 +315,8 @@ export default function MokaTour() {
       disposed = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
+      renderer.domElement.removeEventListener("pointermove", onMove);
+      renderer.domElement.removeEventListener("pointerleave", onLeave);
       renderer.domElement.removeEventListener("wheel", onWheel);
       controls.dispose();
       pmrem.dispose();
