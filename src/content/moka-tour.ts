@@ -8,7 +8,8 @@ export type MokaPart = {
   name: string;
   file: string; // gzipped STL in /public/projects/moka-pot/stl/
   description: string;
-  // Zoë's STLs come from her exploded view. This moves each part (in mm) from there to its place in the assembled pot.
+  // Zoë's STLs come from her exploded view. This moves each part (in mm) from there to its place in the assembled pot
+  // (measured from her closed-assembly export).
   assembled: [number, number, number];
   material: MokaMaterial;
 };
@@ -25,7 +26,7 @@ export const mokaParts: MokaPart[] = [
     id: "base",
     name: "Base",
     file: "base.stl.gz",
-    assembled: [0, 260.7, 0],
+    assembled: [0, 260.696, 0],
     material: aluminum,
     description:
       "The boiler. It holds the water and sits on the stove. As the water heats, steam pressure builds and pushes the water up through the coffee. The little safety valve on its side lets steam out if the pressure ever climbs too high.",
@@ -34,7 +35,7 @@ export const mokaParts: MokaPart[] = [
     id: "trough",
     name: "Trough",
     file: "trough.stl.gz",
-    assembled: [0, 189.33, 0],
+    assembled: [0, 189.652, 0.009],
     material: aluminum,
     description:
       "The funnel-shaped basket that holds the ground coffee. Its tube reaches down into the water, so the water rises through it and then through the grounds.",
@@ -43,7 +44,7 @@ export const mokaParts: MokaPart[] = [
     id: "gasket",
     name: "Gasket",
     file: "gasket.stl.gz",
-    assembled: [0, 147.47, 0],
+    assembled: [0, 147.825, 0],
     material: rubber,
     description: "The rubber ring that seals the two halves together, so the pressure pushes water through the coffee instead of leaking out the threads.",
   },
@@ -51,7 +52,7 @@ export const mokaParts: MokaPart[] = [
     id: "filter",
     name: "Filter",
     file: "filter.stl.gz",
-    assembled: [0, 110.02, 0],
+    assembled: [0, 109.737, 0],
     material: steel,
     description: "A perforated metal plate that holds the grounds in place while the brewed coffee passes up through it.",
   },
@@ -59,7 +60,7 @@ export const mokaParts: MokaPart[] = [
     id: "upperPot",
     name: "Upper pot",
     file: "upper-pot.stl.gz",
-    assembled: [0, 62.74, 0],
+    assembled: [0, 62.248, 0],
     material: aluminum,
     description:
       "Where the coffee collects. It rises up the central flute and spills into the chamber. This was the hardest part to model: threads, spout, flute and shelled walls.",
@@ -68,7 +69,7 @@ export const mokaParts: MokaPart[] = [
     id: "handle",
     name: "Handle",
     file: "handle.stl.gz",
-    assembled: [23.3, 0.84, 0.4], // leg drops into the bracket slot, flush with its outer face (from her SolidWorks screenshot)
+    assembled: [27.239, 0, 0],
     material: bakelite,
     description: "Lets you pour without touching the hot metal. It mounts to the bracket at the top of the upper pot.",
   },
@@ -76,7 +77,7 @@ export const mokaParts: MokaPart[] = [
     id: "lidPin",
     name: "Lid pin",
     file: "lid-pin.stl.gz",
-    assembled: [1.77, 0.49, -44.48], // pin axis on the bracket and lid hinge holes, centered in the hinge
+    assembled: [1.764, 0, -44.4],
     material: steel,
     description: "The small pin the lid pivots on. It passes through the hinge on the lid and the bracket on the upper pot.",
   },
@@ -84,7 +85,7 @@ export const mokaParts: MokaPart[] = [
     id: "lid",
     name: "Lid",
     file: "lid.stl.gz",
-    assembled: [0, 0.49, 0],
+    assembled: [0, 0, 0],
     material: aluminum,
     description: "Keeps the coffee hot and stops it from sputtering out while it brews. It flips open on the hinge for pouring.",
   },
@@ -92,7 +93,7 @@ export const mokaParts: MokaPart[] = [
     id: "lidHandle",
     name: "Lid handle",
     file: "lid-handle.stl.gz",
-    assembled: [0, -26.06, 0],
+    assembled: [0, -26.547, 0],
     material: bakelite,
     description: "The knob on top of the lid, so you can lift it without burning your fingers.",
   },
