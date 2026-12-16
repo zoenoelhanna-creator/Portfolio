@@ -9,75 +9,11 @@ import { lidParts, mokaParts, mokaSteps, upperParts, type MokaPartId, type MokaP
 const H = 212; // pot height in scene units; STL parts are scaled to match
 const STL_DIR = "projects/moka-pot/stl/";
 const MOVE_S = 1.3; // seconds per pose change
-const LID_OPEN = (75 * Math.PI) / 180;
+const LID_OPEN = (70 * Math.PI) / 180;
 const UNSCREW_TURNS = 1.5;
 const UNSCREW_LIFT = 0.28 * H;
 
 type Part = { id: MokaPartId; object: THREE.Group; materials: THREE.MeshStandardMaterial[]; lines: THREE.LineBasicMaterial[] };
-
-/* ---------- Stand-in pot, used until the STL files are in place ---------- */
-function standIn(id: MokaPartId): THREE.BufferGeometry[] {
-  const oct = (rb: number, rt: number, h: number, y: number, open = false) => {
-    const g = new THREE.CylinderGeometry(rt, rb, h, 8, 1, open);
-    g.translate(0, y + h / 2, 0);
-    return g;
-  };
-  const cyl = (r: number, h: number, y: number, seg = 24) => {
-    const g = new THREE.CylinderGeometry(r, r, h, seg);
-    g.translate(0, y + h / 2, 0);
-    return g;
-  };
-  switch (id) {
-    case "base":
-      return [oct(50, 44, 80, 0)];
-    case "safetyValve": {
-      const g = new THREE.CylinderGeometry(5, 5, 10, 6);
-      g.rotateZ(Math.PI / 2);
-      g.translate(49, 45, 0);
-      return [g];
-    }
-    case "trough":
-      return [cyl(38, 18, 66), cyl(7, 55, 12)];
-    case "gasket": {
-      const g = new THREE.TorusGeometry(38, 2.5, 8, 32);
-      g.rotateX(Math.PI / 2);
-      g.translate(0, 88, 0);
-      return [g];
-    }
-    case "filter":
-      return [cyl(37, 2, 85)];
-    case "upperPot": {
-      const spout = new THREE.ConeGeometry(14, 30, 4, 1, true);
-      spout.rotateZ(-Math.PI / 2);
-      spout.translate(60, 168, 0);
-      return [oct(44, 50, 92, 90, true), cyl(42, 2, 90, 8), cyl(6, 50, 92), spout];
-    }
-    case "handle": {
-      const a = new THREE.BoxGeometry(12, 70, 14);
-      a.translate(-78, 140, 0);
-      const b = new THREE.BoxGeometry(32, 10, 14);
-      b.translate(-62, 172, 0);
-      const c = new THREE.BoxGeometry(32, 10, 14);
-      c.translate(-62, 108, 0);
-      return [a, b, c];
-    }
-    case "lidPin": {
-      const g = new THREE.CylinderGeometry(2, 2, 24, 12);
-      g.rotateX(Math.PI / 2);
-      g.translate(-56, 186, 0);
-      return [g];
-    }
-    case "lid": {
-      const g = new THREE.ConeGeometry(52, 18, 8);
-      g.translate(0, 182 + 9, 0);
-      const tab = new THREE.BoxGeometry(14, 4, 10);
-      tab.translate(-56, 184, 0);
-      return [g, tab];
-    }
-    case "lidCap":
-      return [oct(7, 5, 14, 198)];
-  }
-}
 
 function makePart(id: MokaPartId, geos: THREE.BufferGeometry[]): Part {
   const object = new THREE.Group();
@@ -95,28 +31,42 @@ function makePart(id: MokaPartId, geos: THREE.BufferGeometry[]): Part {
   return { id, object, materials, lines };
 }
 
-/* ---------- Load the STLs, or fall back to the stand-in ---------- */
-async function loadParts(): Promise<{ parts: Part[]; real: boolean }> {
-  try {
-    const loader = new STLLoader();
-    const geos = await Promise.all(mokaParts.map((p) => loader.loadAsync(STL_DIR + p.file)));
-    // Fit the assembly to the scene: centre it on the pot's axis, sit it on y = 0, scale to H.
-    const box = new THREE.Box3();
-    geos.forEach((g) => {
-      g.computeBoundingBox();
-      box.union(g.boundingBox!);
-    });
-    const size = box.getSize(new THREE.Vector3());
-    const s = H / size.y;
-    const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
-    geos.forEach((g) => {
-      g.translate(-cx, -box.min.y, -cz);
-      g.scale(s, s, s);
-    });
-    return { parts: mokaParts.map((p, i) => makePart(p.id, [geos[i]])), real: true };
-  } catch {
-    return { parts: mokaParts.map((p) => makePart(p.id, standIn(p.id))), real: false };
-  }
+/* ---------- Load the STLs ---------- */
+async function fetchStl(url: string): Promise<ArrayBuffer> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(url);
+  const buf = await res.arrayBuffer();
+  const b = new Uint8Array(buf);
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return buf; // already unpacked by the server
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
+type Loaded = { parts: Part[]; explodeOffsets: Map<MokaPartId, THREE.Vector3>; exploded: THREE.Box3 };
+
+async function loadParts(): Promise<Loaded> {
+  const loader = new STLLoader();
+  const geos = await Promise.all(mokaParts.map(async (p) => loader.parse(await fetchStl(STL_DIR + p.file))));
+  // Her files are in exploded positions: move each part into the assembled pot.
+  geos.forEach((g, i) => g.translate(...mokaParts[i].assembled));
+  const box = new THREE.Box3();
+  geos.forEach((g) => {
+    g.computeBoundingBox();
+    box.union(g.boundingBox!);
+  });
+  // Fit to the scene: pot axis at x = z = 0 already; sit it on y = 0 and scale it to H tall.
+  const s = H / (box.max.y - box.min.y);
+  const y0 = box.min.y;
+  const exploded = new THREE.Box3();
+  const explodeOffsets = new Map<MokaPartId, THREE.Vector3>();
+  geos.forEach((g, i) => {
+    g.translate(0, -y0, 0);
+    g.scale(s, s, s);
+    const back = new THREE.Vector3(...mokaParts[i].assembled).multiplyScalar(-s);
+    explodeOffsets.set(mokaParts[i].id, back);
+    g.computeBoundingBox();
+    exploded.union(g.boundingBox!.clone().translate(back));
+  });
+  return { parts: mokaParts.map((p, i) => makePart(p.id, [geos[i]])), explodeOffsets, exploded };
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -127,6 +77,7 @@ export default function MokaTour() {
   const labelRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
   const goRef = useRef<(i: number) => void>(() => {});
 
   useEffect(() => {
@@ -163,7 +114,9 @@ export default function MokaTour() {
     const pot = new THREE.Group();
     scene.add(pot);
     let parts: Part[] = [];
-    let hinge = new THREE.Vector3(-56, 186, 0);
+    let hinge = new THREE.Vector3();
+    let explodeOffsets = new Map<MokaPartId, THREE.Vector3>();
+    let exCenter = H / 2, exScale = 1;
     let disposed = false;
 
     // Current and target pose, tweened in the render loop.
@@ -195,11 +148,11 @@ export default function MokaTour() {
           m.premultiply(new THREE.Matrix4().makeRotationY(turn));
           m.premultiply(new THREE.Matrix4().makeTranslation(0, lift, 0));
         }
-        const def = mokaParts.find((d) => d.id === p.id)!;
-        if (now.explode > 0) {
-          // in the exploded view the top half has already come off: undo its lift so spacing comes from the layout
+        const off = explodeOffsets.get(p.id);
+        if (now.explode > 0 && off) {
+          // in the exploded view the top half has already come off: undo its lift so spacing comes from her layout
           const up = upperParts.includes(p.id) ? -lift * now.explode : 0;
-          m.premultiply(new THREE.Matrix4().makeTranslation(def.explode[0] * H * now.explode, def.explode[1] * H * now.explode + up, 0));
+          m.premultiply(new THREE.Matrix4().makeTranslation(off.x * now.explode, off.y * now.explode + up, off.z * now.explode));
         }
         o.matrix.copy(m);
         o.matrixAutoUpdate = false;
@@ -241,9 +194,12 @@ export default function MokaTour() {
     ro.observe(mount);
     resize();
 
-    loadParts().then(({ parts: ps }) => {
+    loadParts().then(({ parts: ps, explodeOffsets: eo, exploded }) => {
       if (disposed) return;
       parts = ps;
+      explodeOffsets = eo;
+      exCenter = (exploded.min.y + exploded.max.y) / 2;
+      exScale = Math.max(1, ((exploded.max.y - exploded.min.y) / H) * 0.72);
       ps.forEach((p) => pot.add(p.object));
       const pin = ps.find((p) => p.id === "lidPin");
       if (pin) {
@@ -253,7 +209,7 @@ export default function MokaTour() {
       apply();
       setReady(true);
       controls.autoRotate = true;
-    });
+    }).catch(() => !disposed && setFailed(true));
 
     let raf = 0;
     const v = new THREE.Vector3();
@@ -275,8 +231,8 @@ export default function MokaTour() {
         if (parts.length) apply();
       }
       // Frame the pot: aim higher and pull back as it explodes, so every part stays in view.
-      controls.target.set(0, H * (0.5 + 0.62 * now.explode), 0);
-      const want = 620 * (1 + 1.2 * now.explode) * zoom;
+      controls.target.set(0, mix(H * (0.5 + 0.12 * now.lid), exCenter, now.explode), 0);
+      const want = 500 * mix(1, exScale, now.explode) * zoom;
       const off = camera.position.clone().sub(controls.target);
       camera.position.copy(controls.target).add(off.setLength(off.length() + (want - off.length()) * 0.12));
       controls.update();
@@ -330,7 +286,11 @@ export default function MokaTour() {
         }}
       >
         <div ref={mountRef} className="absolute inset-0" />
-        {!ready && <p className="absolute inset-0 grid place-items-center text-sm opacity-60">Loading the model…</p>}
+        {!ready && (
+          <p className="absolute inset-0 grid place-items-center text-sm opacity-60">
+            {failed ? "The 3D model couldn't load here." : "Loading the model…"}
+          </p>
+        )}
         <div ref={labelRef} className="pointer-events-none absolute top-0 left-0 opacity-0 transition-opacity duration-300">
           <span className="block h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-black bg-white" />
           <span className="absolute top-0 left-3 -translate-y-1/2 bg-black px-2 py-1 text-xs tracking-[0.2em] whitespace-nowrap text-white uppercase">
