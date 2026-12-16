@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
-import { lidParts, mokaParts, mokaSteps, upperParts, type MokaPartId, type MokaPose } from "@/content/moka-tour";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { lidParts, mokaParts, mokaSteps, upperParts, type MokaMaterial, type MokaPartId, type MokaPose } from "@/content/moka-tour";
 
 const H = 212; // pot height in scene units; STL parts are scaled to match
 const STL_DIR = "projects/moka-pot/stl/";
@@ -15,14 +16,15 @@ const UNSCREW_LIFT = 0.28 * H;
 
 type Part = { id: MokaPartId; object: THREE.Group; materials: THREE.MeshStandardMaterial[]; lines: THREE.LineBasicMaterial[] };
 
-function makePart(id: MokaPartId, geos: THREE.BufferGeometry[]): Part {
+function makePart(id: MokaPartId, geos: THREE.BufferGeometry[], look: MokaMaterial): Part {
   const object = new THREE.Group();
   const materials: THREE.MeshStandardMaterial[] = [];
   const lines: THREE.LineBasicMaterial[] = [];
   for (const g of geos) {
     g.computeVertexNormals();
-    const m = new THREE.MeshStandardMaterial({ color: 0xb4b4b4, metalness: 0.15, roughness: 0.6 });
-    const l = new THREE.LineBasicMaterial({ color: 0x1a1a1a, transparent: true });
+    const m = new THREE.MeshStandardMaterial({ ...look, emissive: 0xffffff, emissiveIntensity: 0 });
+    // outlines: dark on the metal parts, light on the black ones so their shape still reads on the black page
+    const l = new THREE.LineBasicMaterial({ color: look.color < 0x808080 ? 0x6a6a6a : 0x2a2a2a, transparent: true });
     object.add(new THREE.Mesh(g, m));
     object.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), l));
     materials.push(m);
@@ -66,7 +68,7 @@ async function loadParts(): Promise<Loaded> {
     g.computeBoundingBox();
     exploded.union(g.boundingBox!.clone().translate(back));
   });
-  return { parts: mokaParts.map((p, i) => makePart(p.id, [geos[i]])), explodeOffsets, exploded };
+  return { parts: mokaParts.map((p, i) => makePart(p.id, [geos[i]], p.material)), explodeOffsets, exploded };
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -91,8 +93,11 @@ export default function MokaTour() {
     mount.appendChild(renderer.domElement);
     renderer.domElement.style.touchAction = "none";
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2.2));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+    // a soft studio room for the metal to reflect, plus a key light
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.8));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.4);
     sun.position.set(300, 500, 400);
     scene.add(sun);
 
@@ -162,7 +167,7 @@ export default function MokaTour() {
           mat.opacity = fade;
           mat.transparent = fade < 0.99;
           mat.depthWrite = fade > 0.99;
-          mat.color.setHex(focusId === p.id && now.focus > 0.5 ? 0xf2f2f2 : 0xb4b4b4);
+          mat.emissiveIntensity = focusId === p.id ? 0.12 * now.focus : 0; // the focused part glows a little
         });
         p.lines.forEach((l) => (l.opacity = fade));
       }
@@ -257,6 +262,7 @@ export default function MokaTour() {
       ro.disconnect();
       renderer.domElement.removeEventListener("wheel", onWheel);
       controls.dispose();
+      pmrem.dispose();
       renderer.dispose();
       mount.removeChild(renderer.domElement);
     };
