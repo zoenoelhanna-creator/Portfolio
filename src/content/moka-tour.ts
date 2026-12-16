@@ -68,7 +68,7 @@ export const mokaParts: MokaPart[] = [
     id: "handle",
     name: "Handle",
     file: "handle.stl.gz",
-    assembled: [32.4, 2.94, 0],
+    assembled: [22.9, 2.94, 0],
     material: bakelite,
     description: "Lets you pour without touching the hot metal. It mounts to the bracket at the top of the upper pot.",
   },

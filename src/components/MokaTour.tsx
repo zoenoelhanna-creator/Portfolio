@@ -85,7 +85,7 @@ export default function MokaTour() {
   useEffect(() => {
     const mount = mountRef.current!;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x000000);
+    scene.background = new THREE.Color(0xffffff);
     const camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
     camera.position.set(330, 260, 520);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -302,7 +302,7 @@ export default function MokaTour() {
   const focusName = s.poses.find((p) => p.focus) ? s.title : "";
 
   return (
-    <div className="border border-fg bg-bg text-fg">
+    <div className="tone-light bg-bg text-fg">
       <div
         className="relative h-[min(68vh,640px)] w-full cursor-grab active:cursor-grabbing"
         tabIndex={0}
@@ -322,8 +322,8 @@ export default function MokaTour() {
           </p>
         )}
         <div ref={labelRef} className="pointer-events-none absolute top-0 left-0 opacity-0 transition-opacity duration-300">
-          <span className="block h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-black" />
-          <span className="absolute top-0 left-3 -translate-y-1/2 bg-white px-2 py-1 text-xs tracking-[0.2em] whitespace-nowrap text-black uppercase">
+          <span className="block h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-black bg-white" />
+          <span className="absolute top-0 left-3 -translate-y-1/2 bg-black px-2 py-1 text-xs tracking-[0.2em] whitespace-nowrap text-white uppercase">
             {focusName}
           </span>
         </div>
