@@ -129,8 +129,8 @@ export const mokaSteps: MokaStep[] = [
   },
   {
     title: "The lid",
-    body: "The lid swings up on its pin, then drops back down.",
-    poses: [{ ...closed, lid: 1 }, closed],
+    body: "The lid swings up on its pin and stays open, so you can zoom in and look inside the upper pot.",
+    poses: [{ ...closed, lid: 1 }],
   },
   {
     title: "Unscrewing the top",
