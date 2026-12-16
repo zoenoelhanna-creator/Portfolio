@@ -21,8 +21,8 @@ function makePart(id: MokaPartId, geos: THREE.BufferGeometry[]): Part {
   const lines: THREE.LineBasicMaterial[] = [];
   for (const g of geos) {
     g.computeVertexNormals();
-    const m = new THREE.MeshStandardMaterial({ color: 0x8a8a8a, metalness: 0.15, roughness: 0.6 });
-    const l = new THREE.LineBasicMaterial({ color: 0x111111, transparent: true });
+    const m = new THREE.MeshStandardMaterial({ color: 0xb4b4b4, metalness: 0.15, roughness: 0.6 });
+    const l = new THREE.LineBasicMaterial({ color: 0x1a1a1a, transparent: true });
     object.add(new THREE.Mesh(g, m));
     object.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), l));
     materials.push(m);
@@ -83,7 +83,7 @@ export default function MokaTour() {
   useEffect(() => {
     const mount = mountRef.current!;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xffffff);
+    scene.background = new THREE.Color(0x000000);
     const camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
     camera.position.set(330, 260, 520);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -162,7 +162,7 @@ export default function MokaTour() {
           mat.opacity = fade;
           mat.transparent = fade < 0.99;
           mat.depthWrite = fade > 0.99;
-          mat.color.setHex(focusId === p.id && now.focus > 0.5 ? 0x555555 : 0x8a8a8a);
+          mat.color.setHex(focusId === p.id && now.focus > 0.5 ? 0xf2f2f2 : 0xb4b4b4);
         });
         p.lines.forEach((l) => (l.opacity = fade));
       }
@@ -272,7 +272,7 @@ export default function MokaTour() {
   const focusName = s.poses.find((p) => p.focus) ? s.title : "";
 
   return (
-    <div className="tone-light bg-bg text-fg">
+    <div className="border border-fg bg-bg text-fg">
       <div
         className="relative h-[min(68vh,640px)] w-full cursor-grab active:cursor-grabbing"
         tabIndex={0}
@@ -292,8 +292,8 @@ export default function MokaTour() {
           </p>
         )}
         <div ref={labelRef} className="pointer-events-none absolute top-0 left-0 opacity-0 transition-opacity duration-300">
-          <span className="block h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-black bg-white" />
-          <span className="absolute top-0 left-3 -translate-y-1/2 bg-black px-2 py-1 text-xs tracking-[0.2em] whitespace-nowrap text-white uppercase">
+          <span className="block h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-black" />
+          <span className="absolute top-0 left-3 -translate-y-1/2 bg-white px-2 py-1 text-xs tracking-[0.2em] whitespace-nowrap text-black uppercase">
             {focusName}
           </span>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { dark } from "@/content/dark-images";
 import ToolsMarquee from "@/components/ToolsMarquee";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { projects, type Project } from "@/content/projects";
@@ -9,7 +10,8 @@ import ProjectDetail from "./ProjectDetail";
 function Art({ p, alt, className }: { p: Project; alt?: boolean; className?: string }) {
   if (alt && p.video)
     return <video src={p.video} autoPlay loop muted playsInline aria-hidden className={`${className} bg-black object-contain`} />;
-  const src = alt ? p.hoverImage ?? p.image : p.image;
+  // The hovered tile turns black, so it shows the black-background versions.
+  const src = alt ? dark(p.hoverImage ?? p.image) : p.image;
   if (src) {
     const fit = (alt ? p.hoverFit : (p.tileFit ?? p.imageFit)) === "contain" ? "object-contain" : "object-cover";
     // eslint-disable-next-line @next/next/no-img-element

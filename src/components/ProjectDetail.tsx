@@ -1,5 +1,6 @@
 "use client";
 
+import { dark } from "@/content/dark-images";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
@@ -108,7 +109,7 @@ export default function ProjectDetail({
           <div className="grid grid-cols-2 gap-3">
             {p.heroImages.map((src) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={src} src={src} alt="" className="block max-h-[calc(100dvh-7rem)] w-full object-cover" />
+              <img key={src} src={dark(src)} alt="" className="block max-h-[calc(100dvh-7rem)] w-full object-cover" />
             ))}
           </div>
         ) : p.video ? (
@@ -129,15 +130,15 @@ export default function ProjectDetail({
             )}
           </figure>
         ) : (
-          <div className="tone-light overflow-hidden bg-bg text-fg">
+          <div className="overflow-hidden">
             {p.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={p.image}
+                src={dark(p.image)}
                 alt=""
                 className={`mx-auto block w-full ${
                   p.imageFit === "contain"
-                    ? "max-h-[calc(100dvh-7rem)] object-contain p-6"
+                    ? "max-h-[calc(100dvh-7rem)] object-contain"
                     : "aspect-[16/8] max-h-[calc(100dvh-7rem)] object-cover"
                 }`}
               />
@@ -169,7 +170,7 @@ export default function ProjectDetail({
       </div>
 
       {p.highlight && (
-        <section className="tone-light mt-16 bg-bg text-fg">
+        <section className="mt-16 border-y border-fg">
           <div className="mx-auto grid max-w-[1280px] gap-10 px-[clamp(20px,5vw,72px)] py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:items-center">
             <div>
               <h2 className="font-display text-[clamp(36px,5vw,72px)] leading-[0.9] font-bold uppercase">
@@ -184,7 +185,7 @@ export default function ProjectDetail({
                 <figure key={g.src} className="group">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={g.src}
+                    src={dark(g.src)}
                     alt={g.caption}
                     className="aspect-[3/4] w-full object-cover"
                   />
@@ -227,14 +228,14 @@ export default function ProjectDetail({
                   {s.images.map((g) => (
                     <figure key={g.src} className="group">
                       <a
-                        href={g.src}
+                        href={dark(g.src)}
                         target="_blank"
                         rel="noopener"
-                        className="tone-light block cursor-zoom-in overflow-hidden bg-bg"
+                        className="block cursor-zoom-in overflow-hidden"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={g.src}
+                          src={dark(g.src)}
                           alt={g.caption}
                           loading="lazy"
                           className={`w-full object-contain ${
@@ -258,10 +259,10 @@ export default function ProjectDetail({
           <div className="mt-16 grid gap-6 md:grid-cols-2">
             {p.gallery.map((g) => (
               <figure key={g.src} className="group">
-                <div className="tone-light overflow-hidden bg-bg">
+                <div className="overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={g.src}
+                    src={dark(g.src)}
                     alt={g.caption}
                     loading="lazy"
                     className="aspect-[4/3] w-full object-contain"
