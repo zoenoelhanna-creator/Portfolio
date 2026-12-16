@@ -11,7 +11,7 @@ export const resume = {
     degree: "B.S. Integrated Design Engineering, Emphasis in Mechanical Engineering",
     minor: "Minor: Creative Technology and Design",
     when: "Expected May 2028",
-    notes: ["GPA 3.79", "Dean's List 2024, 2025, 2026"],
+    notes: ["GPA 3.81", "Dean's List 2024, 2025, 2026"],
     coursework: [
       "Fluid Mechanics",
       "Thermodynamics",
