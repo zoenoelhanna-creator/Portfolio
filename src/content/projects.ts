@@ -21,6 +21,7 @@ export type Project = {
   hoverImage?: string;
   video?: string; // a looping clip: the main picture on the page, and what the tile shows on hover
   videoCaption?: string;
+  tour?: "moka"; // an interactive 3D walkthrough at the top of the page instead of the main picture
   heroImages?: string[]; // two or more pictures shown side by side at the top of the page instead of image
   imageFit?: "contain"; // show the whole main image (for drawings) instead of cropping
   hoverFit?: "contain"; // show the hover picture whole instead of filling the tile
@@ -168,6 +169,7 @@ export const projects: Project[] = [
     image: "projects/moka-pot/render.jpg",
     imageFit: "contain",
     hoverImage: "projects/moka-pot/exploded.jpg",
+    tour: "moka",
     hoverFit: "contain",
     facts: [
       { label: "Course", value: "MCEN 1025: Computer-Aided Design and Fabrication" },

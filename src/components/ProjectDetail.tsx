@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { projects, type Project } from "@/content/projects";
 import ProjectArt from "./ProjectArt";
+
+const MokaTour = dynamic(() => import("@/components/MokaTour"), { ssr: false });
 
 const MS = 750;
 
@@ -99,7 +102,9 @@ export default function ProjectDetail({
 
       {/* Title first, then the main picture, whole and uncropped (never taller than the screen). */}
       <div className="mx-auto max-w-[1280px] px-[clamp(20px,5vw,72px)] pt-10">
-        {p.heroImages ? (
+        {p.tour === "moka" ? (
+          <MokaTour />
+        ) : p.heroImages ? (
           <div className="grid grid-cols-2 gap-3">
             {p.heroImages.map((src) => (
               // eslint-disable-next-line @next/next/no-img-element
