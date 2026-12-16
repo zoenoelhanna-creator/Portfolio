@@ -1,6 +1,5 @@
 "use client";
 
-import { dark } from "@/content/dark-images";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
@@ -109,7 +108,7 @@ export default function ProjectDetail({
           <div className="grid grid-cols-2 gap-3">
             {p.heroImages.map((src) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={src} src={dark(src)} alt="" className="block max-h-[calc(100dvh-7rem)] w-full object-cover" />
+              <img key={src} src={src} alt="" className="block max-h-[calc(100dvh-7rem)] w-full object-cover" />
             ))}
           </div>
         ) : p.video ? (
@@ -134,7 +133,7 @@ export default function ProjectDetail({
             {p.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={dark(p.image)}
+                src={p.image}
                 alt=""
                 className={`mx-auto block w-full ${
                   p.imageFit === "contain"
@@ -185,7 +184,7 @@ export default function ProjectDetail({
                 <figure key={g.src} className="group">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={dark(g.src)}
+                    src={g.src}
                     alt={g.caption}
                     className="aspect-[3/4] w-full object-cover"
                   />
@@ -228,14 +227,14 @@ export default function ProjectDetail({
                   {s.images.map((g) => (
                     <figure key={g.src} className="group">
                       <a
-                        href={dark(g.src)}
+                        href={g.src}
                         target="_blank"
                         rel="noopener"
                         className="block cursor-zoom-in overflow-hidden"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={dark(g.src)}
+                          src={g.src}
                           alt={g.caption}
                           loading="lazy"
                           className={`w-full object-contain ${
@@ -262,7 +261,7 @@ export default function ProjectDetail({
                 <div className="overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={dark(g.src)}
+                    src={g.src}
                     alt={g.caption}
                     loading="lazy"
                     className="aspect-[4/3] w-full object-contain"

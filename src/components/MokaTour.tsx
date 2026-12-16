@@ -329,12 +329,18 @@ export default function MokaTour() {
         </div>
       </div>
       <div className="flex flex-wrap items-end gap-6 border-t border-fg px-6 py-5">
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] tracking-[0.2em] uppercase opacity-60">
-            {String(step + 1).padStart(2, "0")} / {String(mokaSteps.length).padStart(2, "0")}
-          </p>
-          <h3 className="mt-1 font-display text-3xl font-bold uppercase">{s.title}</h3>
-          <p className="mt-2 max-w-2xl text-base">{s.body}</p>
+        {/* Every step's text sits in the same grid cell, so the bar is always as tall as the longest one
+            and the arrows never move while you click through. */}
+        <div className="grid min-w-0 flex-1">
+          {mokaSteps.map((m, k) => (
+            <div key={k} aria-hidden={k !== step} className={`col-start-1 row-start-1 ${k === step ? "" : "invisible"}`}>
+              <p className="text-[11px] tracking-[0.2em] uppercase opacity-60">
+                {String(k + 1).padStart(2, "0")} / {String(mokaSteps.length).padStart(2, "0")}
+              </p>
+              <h3 className="mt-1 font-display text-3xl font-bold uppercase">{m.title}</h3>
+              <p className="mt-2 max-w-2xl text-base">{m.body}</p>
+            </div>
+          ))}
         </div>
         <div className="flex gap-2">
           <button
