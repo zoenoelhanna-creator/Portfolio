@@ -11,7 +11,7 @@ const H = 212; // pot height in scene units; STL parts are scaled to match
 const STL_DIR = "projects/moka-pot/stl/";
 const MOVE_S = 1.3; // seconds per pose change
 const LID_OPEN = (70 * Math.PI) / 180;
-const UNSCREW_TURNS = 1.5;
+const UNSCREW_TURNS = 2; // whole turns, so the top ends facing the same way and explodes outward like her SolidWorks view
 const UNSCREW_LIFT = 0.28 * H;
 
 type Part = { id: MokaPartId; object: THREE.Group; materials: THREE.MeshStandardMaterial[]; lines: THREE.LineBasicMaterial[] };
@@ -162,11 +162,16 @@ export default function MokaTour() {
         o.matrix.copy(m);
         o.matrixAutoUpdate = false;
         // highlight: the focused part stays solid, the rest fade back
-        const fade = focusId && p.id !== focusId ? mix(1, 0.12, now.focus) : 1;
+        const fade = focusId && p.id !== focusId ? mix(1, 0.08, now.focus) : 1;
         p.materials.forEach((mat) => {
           mat.opacity = fade;
-          mat.transparent = fade < 0.99;
+          const see = fade < 0.99;
+          if (mat.transparent !== see) {
+            mat.transparent = see;
+            mat.needsUpdate = true; // switching transparency needs a new shader, or the fade never shows
+          }
           mat.depthWrite = fade > 0.99;
+          mat.envMapIntensity = fade; // reflections are bright enough to show through a faded part otherwise
           mat.emissiveIntensity = focusId === p.id ? 0.12 * now.focus : 0; // the focused part glows a little
         });
         p.lines.forEach((l) => (l.opacity = fade));
@@ -218,8 +223,13 @@ export default function MokaTour() {
 
     let raf = 0;
     const v = new THREE.Vector3();
+    const aim = new THREE.Vector3(0, H / 2, 0);
+    let last = performance.now();
     const loop = () => {
       raf = requestAnimationFrame(loop);
+      const nowMs = performance.now();
+      const dt = Math.min(0.1, (nowMs - last) / 1000);
+      last = nowMs;
       if (target) {
         const t = Math.min(1, (performance.now() - t0) / 1000 / MOVE_S);
         const k = ease(t);
@@ -236,10 +246,24 @@ export default function MokaTour() {
         if (parts.length) apply();
       }
       // Frame the pot: aim higher and pull back as it explodes, so every part stays in view.
-      controls.target.set(0, mix(H * (0.5 + 0.12 * now.lid), exCenter, now.explode), 0);
-      const want = 500 * mix(1, exScale, now.explode) * zoom;
+      aim.set(0, mix(H * (0.5 + 0.12 * now.lid), exCenter, now.explode), 0);
+      let want = 500 * mix(1, exScale, now.explode);
+      // In the part walkthrough, move in close on the part being described.
+      const fp = focusId && parts.find((x) => x.id === focusId);
+      if (fp && now.focus > 0) {
+        const b = new THREE.Box3().setFromObject(fp.object);
+        b.getCenter(v);
+        const size = b.getSize(new THREE.Vector3()).length();
+        aim.lerp(v, now.focus);
+        want = mix(want, Math.max(230, size * 2.3), now.focus);
+      }
+      want *= zoom;
+      // glide, same speed at any frame rate; the camera travels with its target so the viewing angle stays put
+      const before = v.copy(controls.target);
+      controls.target.lerp(aim, 1 - Math.exp(-dt * 6));
+      camera.position.add(before.subVectors(controls.target, before));
       const off = camera.position.clone().sub(controls.target);
-      camera.position.copy(controls.target).add(off.setLength(off.length() + (want - off.length()) * 0.12));
+      camera.position.copy(controls.target).add(off.setLength(off.length() + (want - off.length()) * (1 - Math.exp(-dt * 7))));
       controls.update();
       renderer.render(scene, camera);
       // pin the label to the focused part
